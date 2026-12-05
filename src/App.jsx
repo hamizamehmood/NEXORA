@@ -1,0 +1,50 @@
+import { Suspense, lazy } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { PreferencesProvider } from './hooks/usePreferences.jsx';
+import PublicLayout from './layouts/PublicLayout.jsx';
+import DashboardLayout from './layouts/DashboardLayout.jsx';
+import ScrollToTop from './components/ScrollToTop.jsx';
+import { Loader } from './components/Feedback.jsx';
+import HomePage from './pages/public/HomePage.jsx';
+import DivisionsPage from './pages/public/DivisionsPage.jsx';
+import SourcesPage from './pages/public/SourcesPage.jsx';
+import AboutPage from './pages/public/AboutPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+
+const OverviewPage = lazy(() => import('./pages/dashboard/OverviewPage.jsx'));
+const CyberDashboard = lazy(() => import('./modules/cyber/CyberDashboard.jsx'));
+const SpaceDashboard = lazy(() => import('./modules/space/SpaceDashboard.jsx'));
+const OceanDashboard = lazy(() => import('./modules/ocean/OceanDashboard.jsx'));
+const ApiMonitorPage = lazy(() => import('./pages/dashboard/ApiMonitorPage.jsx'));
+const SettingsPage = lazy(() => import('./pages/dashboard/SettingsPage.jsx'));
+
+function Lazy({ children }) {
+  return <Suspense fallback={<Loader label="Loading module…" />}>{children}</Suspense>;
+}
+
+export default function App() {
+  return (
+    <PreferencesProvider>
+      <BrowserRouter>
+        <ScrollToTop />
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="divisions" element={<DivisionsPage />} />
+            <Route path="sources" element={<SourcesPage />} />
+            <Route path="about" element={<AboutPage />} />
+          </Route>
+          <Route path="dashboard" element={<DashboardLayout />}>
+            <Route index element={<Lazy><OverviewPage /></Lazy>} />
+            <Route path="cyber" element={<Lazy><CyberDashboard /></Lazy>} />
+            <Route path="space" element={<Lazy><SpaceDashboard /></Lazy>} />
+            <Route path="ocean" element={<Lazy><OceanDashboard /></Lazy>} />
+            <Route path="monitor" element={<Lazy><ApiMonitorPage /></Lazy>} />
+            <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </BrowserRouter>
+    </PreferencesProvider>
+  );
+}
