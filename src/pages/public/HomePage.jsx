@@ -8,6 +8,7 @@ import {
   Database,
   Flame,
   Gauge,
+  Globe2,
   Lock,
   Orbit,
   RefreshCw,
@@ -23,12 +24,13 @@ import { SOURCE_LIST } from '../../services/api/sources.js';
 import { LineChart } from '../../charts/charts.jsx';
 import { PALETTE } from '../../charts/chartTheme.js';
 import { useNow } from '../../hooks/useNow.js';
+import { countByCoast } from '../../utils/geo.js';
 import { propagate } from '../../utils/orbit.js';
 import { formatDate, formatNumber } from '../../utils/format.js';
 
 const CAPABILITIES = [
   { icon: Database, title: 'Live public data only', text: 'Every figure is pulled directly from authoritative providers such as NIST, CISA, FIRST, CelesTrak and NOAA. No mock datasets, ever.' },
-  { icon: RefreshCw, title: 'Automatic 30-minute refresh', text: 'A central refresh manager re-synchronises every module on a configurable cycle, plus instant manual refresh.' },
+  { icon: RefreshCw, title: 'Automatic 2-minute refresh', text: 'A central refresh manager re-synchronises every module every 2 minutes by default, with instant manual refresh.' },
   { icon: Activity, title: 'API health monitoring', text: 'Latency, failures and availability of every upstream feed are measured on each request and visualised in real time.' },
   { icon: Flame, title: 'Threat correlation', text: 'NVD severity, CISA exploitation status and FIRST EPSS probability are joined per CVE for risk-based prioritisation.' },
   { icon: Orbit, title: 'In-browser orbital mechanics', text: 'Satellite positions and ground tracks are propagated client-side from the latest orbital element sets.' },
@@ -59,6 +61,9 @@ export default function HomePage() {
   const iss = stations.data?.satellites.find((s) => s.id === 25544);
   const issPos = iss ? propagate(iss, new Date(now)) : null;
   const k = kev.data?.summary;
+
+  const coasts = useMemo(() => countByCoast(stationList.data || []), [stationList.data]);
+  const vendorRegions = kev.data?.summary.regions?.slice(0, 6) || [];
 
   const trend = useMemo(() => {
     if (!k) return null;
@@ -173,6 +178,50 @@ export default function HomePage() {
       <section className="section section--alt">
         <div className="container">
           <div className="section__head">
+            <span className="eyebrow">
+              <Globe2 size={14} /> Geographic coverage
+            </span>
+            <h2>Broken out the way the sources are published</h2>
+            <p className="muted">
+              Victim country is not in a CVE record, and NOAA does not run a global tide network. NEXORA shows the
+              geography each feed actually carries.
+            </p>
+          </div>
+          <div className="coverage-block">
+            <div>
+              <h3>Vendor regions in the KEV catalogue</h3>
+              <ul className="coast-list">
+                {vendorRegions.map(([name, count]) => (
+                  <li key={name}>
+                    <span>{name}</span>
+                    <strong>{count}</strong>
+                  </li>
+                ))}
+                {!vendorRegions.length && <li><span className="muted">Loading CISA KEV…</span></li>}
+              </ul>
+            </div>
+            <div>
+              <h3>NOAA water-level gauges by coast</h3>
+              <ul className="coast-list">
+                {coasts.map((coast) => (
+                  <li key={coast.id}>
+                    <span>{coast.name}</span>
+                    <strong>{coast.count}</strong>
+                  </li>
+                ))}
+                {!coasts.length && <li><span className="muted">Loading the NOAA directory…</span></li>}
+              </ul>
+            </div>
+          </div>
+          <Link to="/coverage" className="btn btn--ghost" style={{ marginTop: '1.5rem' }}>
+            See country and region coverage <ArrowRight size={16} />
+          </Link>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section__head">
             <span className="eyebrow">Platform capabilities</span>
             <h2>Built for real-time awareness</h2>
           </div>
@@ -248,7 +297,7 @@ export default function HomePage() {
             <li>
               <BellRing size={20} />
               <h3>Refresh</h3>
-              <p>The refresh manager re-synchronises all modules every 30 minutes automatically.</p>
+              <p>The refresh manager re-synchronises all modules every 2 minutes automatically.</p>
             </li>
           </ol>
         </div>

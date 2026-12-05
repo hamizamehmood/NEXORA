@@ -9,6 +9,7 @@ import HomePage from './pages/public/HomePage.jsx';
 import DivisionsPage from './pages/public/DivisionsPage.jsx';
 import SourcesPage from './pages/public/SourcesPage.jsx';
 import AboutPage from './pages/public/AboutPage.jsx';
+import CoveragePage from './pages/public/CoveragePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
 const OverviewPage = lazy(() => import('./pages/dashboard/OverviewPage.jsx'));
@@ -31,6 +32,7 @@ export default function App() {
           <Route element={<PublicLayout />}>
             <Route index element={<HomePage />} />
             <Route path="divisions" element={<DivisionsPage />} />
+            <Route path="coverage" element={<CoveragePage />} />
             <Route path="sources" element={<SourcesPage />} />
             <Route path="about" element={<AboutPage />} />
           </Route>

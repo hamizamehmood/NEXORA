@@ -4,7 +4,7 @@ import { ArrowRight, Code2, Eye, Globe2, Lock, RefreshCw, Server } from 'lucide-
 const PRINCIPLES = [
   { icon: Eye, title: 'Truth over polish', text: 'Every number comes from a live provider. When a feed fails, NEXORA shows the error instead of inventing data.' },
   { icon: Lock, title: 'Privacy by architecture', text: 'There is no backend to breach. No accounts, no tracking, no secrets in the bundle.' },
-  { icon: RefreshCw, title: 'Always current', text: 'A shared refresh manager keeps every module in sync on a 30-minute cycle by default.' },
+  { icon: RefreshCw, title: 'Always current', text: 'A shared refresh manager keeps every module in sync on a 2-minute cycle by default.' },
   { icon: Globe2, title: 'Open data first', text: 'Built on public-interest datasets published by NIST, CISA, FIRST, CelesTrak, NOAA and Open-Meteo.' },
 ];
 

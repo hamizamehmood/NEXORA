@@ -68,7 +68,7 @@ export default function SettingsPage() {
             {refresh.nextRefreshAt ? ` · next ${formatDateTime(refresh.nextRefreshAt)}` : ''}
           </p>
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => refreshManager.resetSettings()}>
-            <RotateCcw size={14} /> Restore 30-minute default
+            <RotateCcw size={14} /> Restore 2-minute default
           </button>
         </Panel>
 

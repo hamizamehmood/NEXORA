@@ -24,6 +24,7 @@ export default function Footer() {
         <div>
           <h4>Company</h4>
           <Link to="/divisions">Divisions</Link>
+          <Link to="/coverage">Coverage</Link>
           <Link to="/sources">Data Sources</Link>
           <Link to="/about">About</Link>
           <Link to="/dashboard/settings">Settings</Link>

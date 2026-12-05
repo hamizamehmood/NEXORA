@@ -1,8 +1,11 @@
-import { useMemo } from 'react';
-import { Anchor, ArrowDownToLine, ArrowUpToLine, ExternalLink, MapPin, Thermometer, Waves, Wind } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Anchor, ArrowDownToLine, ArrowUpToLine, ExternalLink, Globe2, MapPin, Thermometer, Waves, Wind } from 'lucide-react';
 import Panel from '../../components/Panel.jsx';
 import StatCard from '../../components/StatCard.jsx';
 import { Loader } from '../../components/Feedback.jsx';
+import { BarChart, DoughnutChart } from '../../charts/charts.jsx';
+import { PALETTE } from '../../charts/chartTheme.js';
+import { countByCoast, stationCoast } from '../../utils/geo.js';
 import { usePreferences } from '../../hooks/usePreferences.jsx';
 import { DEFAULT_STATION_ID } from '../../services/api/noaaTides.js';
 import { compassPoint, formatDateTime, formatNumber, formatTime, timeAgo } from '../../utils/format.js';
@@ -26,8 +29,27 @@ export function useSelectedStation() {
 export default function OceanDashboard() {
   const { setPreference } = usePreferences();
   const { stations, station } = useSelectedStation();
+  const [coastId, setCoastId] = useState('all');
   const conditions = useStationConditions(station);
   const marine = useMarine(station?.lat, station?.lng);
+  const coasts = useMemo(() => countByCoast(stations.data || []), [stations.data]);
+  const visibleStations = useMemo(() => {
+    const list = stations.data || [];
+    if (coastId === 'all') return list;
+    return list.filter((item) => stationCoast(item).id === coastId);
+  }, [stations.data, coastId]);
+  const stateChart = useMemo(() => {
+    const counts = new Map();
+    for (const item of visibleStations) {
+      const key = item.state || '—';
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+    return {
+      labels: top.map(([name]) => name),
+      datasets: [{ label: 'Stations', data: top.map(([, n]) => n), color: PALETTE.cyan }],
+    };
+  }, [visibleStations]);
 
   const c = conditions.data;
   const m = marine.data;
@@ -56,11 +78,37 @@ export default function OceanDashboard() {
     <div className="module module--ocean">
       <div className="module-toolbar">
         {stations.data ? (
-          <StationPicker
-            stations={stations.data}
-            value={station?.id || ''}
-            onChange={(id) => setPreference('oceanStationId', id)}
-          />
+          <>
+            <label className="select-field">
+              <Globe2 size={15} />
+              <span>Coast</span>
+              <select
+                value={coastId}
+                aria-label="Coastal region"
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setCoastId(next);
+                  const list = stations.data || [];
+                  const inCoast = next === 'all' ? list : list.filter((item) => stationCoast(item).id === next);
+                  if (inCoast.length && !inCoast.some((item) => item.id === station?.id)) {
+                    setPreference('oceanStationId', inCoast[0].id);
+                  }
+                }}
+              >
+                <option value="all">All coasts ({stations.data.length})</option>
+                {coasts.map((coast) => (
+                  <option key={coast.id} value={coast.id}>
+                    {coast.name} ({coast.count})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <StationPicker
+              stations={visibleStations}
+              value={station?.id || ''}
+              onChange={(id) => setPreference('oceanStationId', id)}
+            />
+          </>
         ) : stations.error ? (
           <span className="text-danger small">Station directory unavailable: {stations.error.message}</span>
         ) : (
@@ -122,6 +170,22 @@ export default function OceanDashboard() {
       </div>
 
       <div className="panel-grid">
+        <Panel title="Gauge network by coast" subtitle="NOAA water-level stations" icon={Globe2} resource={stations} sources={['noaaMeta']}>
+          {(data) => {
+            const rows = countByCoast(data);
+            return <DoughnutChart labels={rows.map((c) => c.name)} values={rows.map((c) => c.count)} label="Stations by coast" />;
+          }}
+        </Panel>
+        <Panel
+          title="Stations by state"
+          subtitle={coastId === 'all' ? 'Top 12 states in the full network' : 'States inside the selected coast'}
+          icon={MapPin}
+          resource={stations}
+          sources={['noaaMeta']}
+          span={2}
+        >
+          {() => <BarChart labels={stateChart.labels} datasets={stateChart.datasets} height={260} label="Stations by state" />}
+        </Panel>
         <Panel
           title="Water level vs tide prediction"
           subtitle="Past 48 hours observed · 24 hours predicted ahead"

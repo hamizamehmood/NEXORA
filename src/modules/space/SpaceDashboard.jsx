@@ -88,6 +88,8 @@ export default function SpaceDashboard() {
   const columns = useMemo(
     () => [
       { key: 'name', header: 'Object', render: (r) => <strong>{r.name}</strong> },
+      { key: 'owner', header: 'Owner', render: (r) => r.owner || '—' },
+      { key: 'region', header: 'Region', render: (r) => r.region || '—' },
       { key: 'id', header: 'NORAD', width: 80, render: (r) => <span className="mono">{r.id}</span> },
       { key: 'intlDesignator', header: 'Intl. ID', width: 100, render: (r) => <span className="mono muted">{r.intlDesignator}</span> },
       {
@@ -133,6 +135,19 @@ export default function SpaceDashboard() {
     ],
     [],
   );
+
+  const countryChart = useMemo(() => {
+    if (!sum?.countries?.length) return null;
+    return {
+      labels: sum.countries.map(([name]) => name),
+      datasets: [{ label: 'Objects', data: sum.countries.map(([, n]) => n), color: PALETTE.cyan }],
+    };
+  }, [sum]);
+
+  const regionChart = useMemo(() => {
+    if (!sum?.regions?.length) return null;
+    return { labels: sum.regions.map(([name]) => name), values: sum.regions.map(([, n]) => n) };
+  }, [sum]);
 
   const groupLabel = SATELLITE_GROUPS.find((g) => g.id === group)?.label || group;
 
@@ -181,6 +196,14 @@ export default function SpaceDashboard() {
           loading={sats.loading}
         />
         <StatCard
+          tone="rose"
+          icon={Globe2}
+          label="Owner countries"
+          value={formatNumber(sum?.ownerCount)}
+          sub={sum?.countries?.[0] ? `Most: ${sum.countries[0][0]} (${sum.countries[0][1]})` : 'SATCAT registry'}
+          loading={sats.loading}
+        />
+        <StatCard
           tone="amber"
           icon={Timer}
           label="Freshest element set"
@@ -209,6 +232,33 @@ export default function SpaceDashboard() {
           {() => <DoughnutChart labels={classChart.labels} values={classChart.values} label="Orbit class distribution" />}
         </Panel>
 
+        <Panel
+          title="Objects by owner country"
+          subtitle="CelesTrak SATCAT registry for this group"
+          icon={Globe2}
+          resource={sats}
+          sources={['celestrak']}
+          span={2}
+        >
+          {() =>
+            countryChart ? (
+              <BarChart horizontal labels={countryChart.labels} datasets={countryChart.datasets} height={320} label="Objects by owner country" />
+            ) : (
+              <p className="muted">SATCAT has no owner records for this group.</p>
+            )
+          }
+        </Panel>
+
+        <Panel title="Objects by region" subtitle="Owner country grouped into regions" icon={Globe2} resource={sats} sources={['celestrak']}>
+          {() =>
+            regionChart ? (
+              <DoughnutChart labels={regionChart.labels} values={regionChart.values} label="Objects by region" />
+            ) : (
+              <p className="muted">No regional registry data for this group.</p>
+            )
+          }
+        </Panel>
+
         <Panel title="Altitude vs inclination" icon={MoveVertical} resource={sats} sources={['celestrak']} span={2}>
           {() => <ScatterChart datasets={scatter} options={scatterOptions} height={260} label="Altitude versus inclination" />}
         </Panel>
@@ -226,8 +276,8 @@ export default function SpaceDashboard() {
             <DataTable
               columns={columns}
               rows={data.satellites}
-              searchKeys={['name', 'id', 'intlDesignator']}
-              searchPlaceholder="Search by name, NORAD ID or designator…"
+              searchKeys={['name', 'id', 'intlDesignator', 'owner', 'region']}
+              searchPlaceholder="Search by name, NORAD ID, owner or region…"
               onRowClick={(r) => setSelectedId(r.id)}
               selectedKey={selected?.id}
               pageSize={10}

@@ -1,9 +1,12 @@
 import { buildUrl, fetchJson } from './http.js';
 import { API_SOURCES } from './sources.js';
 import { deriveOrbit, launchYear } from '../../utils/orbit.js';
+import { ownerGeo, presentGeo } from '../../utils/geo.js';
+import { countBy, topEntries } from '../../utils/format.js';
 
 const SOURCE = 'celestrak';
 const TWO_HOURS = 2 * 60 * 60 * 1000;
+const SATCAT_URL = 'https://celestrak.org/satcat/records.php';
 
 /** CelesTrak named groups offered in the dashboard (query parameters, not data). */
 export const SATELLITE_GROUPS = [
@@ -22,7 +25,8 @@ export const SATELLITE_GROUPS = [
   { id: 'starlink', label: 'Starlink (large dataset)' },
 ];
 
-function normalize(gp) {
+function normalize(gp, catalog) {
+  const geo = ownerGeo(catalog?.OWNER);
   return {
     ...gp,
     id: gp.NORAD_CAT_ID,
@@ -30,16 +34,29 @@ function normalize(gp) {
     intlDesignator: gp.OBJECT_ID,
     launchYear: launchYear(gp.OBJECT_ID),
     orbit: deriveOrbit(gp),
+    ownerCode: catalog?.OWNER || null,
+    owner: geo.name,
+    region: geo.region,
+    launchSite: catalog?.LAUNCH_SITE || null,
+    launchDate: catalog?.LAUNCH_DATE || null,
   };
 }
 
 export async function fetchSatelliteGroup(group = 'stations', { force = false } = {}) {
-  const url = buildUrl(API_SOURCES.celestrak.baseUrl, { GROUP: group, FORMAT: 'json' });
-  const data = await fetchJson(url, { sourceId: SOURCE, force, ttlMs: TWO_HOURS, timeoutMs: 45000 });
-  if (!Array.isArray(data)) {
+  const opts = { sourceId: SOURCE, force, ttlMs: TWO_HOURS, timeoutMs: 45000 };
+  const [elements, catalog] = await Promise.allSettled([
+    fetchJson(buildUrl(API_SOURCES.celestrak.baseUrl, { GROUP: group, FORMAT: 'json' }), opts),
+    fetchJson(buildUrl(SATCAT_URL, { GROUP: group, FORMAT: 'json' }), opts),
+  ]);
+  if (elements.status === 'rejected') throw elements.reason;
+  if (!Array.isArray(elements.value)) {
     throw new Error('CelesTrak returned no element sets for this group');
   }
-  return data.map(normalize).filter((s) => Number.isFinite(s.orbit.semiMajorAxis));
+  const records = catalog.status === 'fulfilled' && Array.isArray(catalog.value) ? catalog.value : [];
+  const byId = new Map(records.map((row) => [row.NORAD_CAT_ID, row]));
+  return elements.value
+    .map((row) => normalize(row, byId.get(row.NORAD_CAT_ID)))
+    .filter((s) => Number.isFinite(s.orbit.semiMajorAxis));
 }
 
 export function summarizeSatellites(sats) {
@@ -57,6 +74,7 @@ export function summarizeSatellites(sats) {
     inclinationBins[bin] += 1;
   }
   const altitudes = sats.map((s) => s.orbit.meanAltitude).filter(Number.isFinite);
+  const owned = sats.filter((s) => s.ownerCode);
   return {
     count: sats.length,
     classes,
@@ -64,5 +82,8 @@ export function summarizeSatellites(sats) {
     inclinationBins,
     medianAltitude: altitudes.length ? altitudes.sort((a, b) => a - b)[Math.floor(altitudes.length / 2)] : null,
     newestEpoch: newest,
+    countries: presentGeo(topEntries(countBy(owned, (s) => s.owner), 12)),
+    regions: presentGeo(topEntries(countBy(owned, (s) => s.region), 10)),
+    ownerCount: new Set(owned.map((s) => s.owner)).size,
   };
 }

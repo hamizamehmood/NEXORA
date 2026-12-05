@@ -46,7 +46,7 @@ src/
 └── utils/             Formatting, LocalStorage helpers, orbital mechanics
 ```
 
-- **Automatic refresh:** `refreshManager` ticks every 30 minutes (configurable in Settings); every
+- **Automatic refresh:** `refreshManager` ticks every 2 minutes (configurable in Settings); every
   `useApiResource` hook re-fetches on each tick. Manual refresh is available in the top bar.
 - **API monitoring:** every request is timed and recorded; the API Monitor page shows status, latency
   history, error details and on-demand diagnostics.

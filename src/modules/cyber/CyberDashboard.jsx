@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Bug, Flame, Gauge, ScanSearch, ShieldAlert, Skull, TrendingUp } from 'lucide-react';
+import { Bug, Flame, Gauge, Globe2, ScanSearch, ShieldAlert, Skull, TrendingUp } from 'lucide-react';
 import Panel from '../../components/Panel.jsx';
 import StatCard from '../../components/StatCard.jsx';
 import DataTable from '../../components/DataTable.jsx';
@@ -46,6 +46,19 @@ export default function CyberDashboard() {
       labels: keys.map(MONTH_LABEL),
       datasets: [{ label: 'KEV additions', data: keys.map((m) => k.monthly[m]), color: PALETTE.rose }],
     };
+  }, [k]);
+
+  const countryChart = useMemo(() => {
+    if (!k?.countries?.length) return null;
+    return {
+      labels: k.countries.map(([name]) => name),
+      datasets: [{ label: 'KEV entries (12 mo)', data: k.countries.map(([, n]) => n), color: PALETTE.rose }],
+    };
+  }, [k]);
+
+  const regionChart = useMemo(() => {
+    if (!k?.regions?.length) return null;
+    return { labels: k.regions.map(([name]) => name), values: k.regions.map(([, n]) => n) };
   }, [k]);
 
   const vendors = useMemo(() => {
@@ -161,6 +174,33 @@ export default function CyberDashboard() {
 
         <Panel title="KEV additions per month" subtitle="Last 12 months" icon={Flame} resource={kev} sources={['kev']} span={2}>
           {() => <BarChart labels={monthly.labels} datasets={monthly.datasets} height={240} label="KEV monthly additions" />}
+        </Panel>
+
+        <Panel
+          title="Exploited vendors by country"
+          subtitle="Headquarters of the vendor named in KEV additions over the last 12 months"
+          icon={Globe2}
+          resource={kev}
+          sources={['kev']}
+          span={2}
+        >
+          {() =>
+            countryChart ? (
+              <BarChart horizontal labels={countryChart.labels} datasets={countryChart.datasets} height={320} label="KEV vendors by country" />
+            ) : (
+              <p className="muted">No vendor geography in this window.</p>
+            )
+          }
+        </Panel>
+
+        <Panel title="Exploited vendors by region" subtitle="Same 12-month KEV window" icon={Globe2} resource={kev} sources={['kev']}>
+          {() =>
+            regionChart ? (
+              <DoughnutChart labels={regionChart.labels} values={regionChart.values} label="KEV vendors by region" />
+            ) : (
+              <p className="muted">No regional breakdown yet.</p>
+            )
+          }
         </Panel>
 
         <Panel

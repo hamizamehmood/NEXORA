@@ -45,7 +45,7 @@ export const API_SOURCES = {
     division: 'space',
     baseUrl: 'https://celestrak.org/NORAD/elements/gp.php',
     docs: 'https://celestrak.org/NORAD/documentation/gp-data-formats.php',
-    description: 'General perturbations orbital elements for active satellites, stations and debris.',
+    description: 'Orbital elements plus the SATCAT owner country and launch site for each object.',
     probe: { url: 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=json' },
     // CelesTrak updates GP data every 2 hours and asks clients not to re-download faster.
     minIntervalMs: 2 * 60 * 60 * 1000,

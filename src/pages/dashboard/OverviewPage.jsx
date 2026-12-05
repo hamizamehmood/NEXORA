@@ -1,15 +1,16 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, ArrowRight, Flame, Globe2, Satellite, ShieldAlert, Waves } from 'lucide-react';
+import { Activity, ArrowRight, Flame, Globe2, MapPin, Satellite, ShieldAlert, Waves } from 'lucide-react';
 import Panel from '../../components/Panel.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
-import { DoughnutChart, LineChart } from '../../charts/charts.jsx';
+import { BarChart, DoughnutChart, LineChart } from '../../charts/charts.jsx';
 import { PALETTE, SEVERITY_COLORS } from '../../charts/chartTheme.js';
 import { SEVERITY_ORDER } from '../../services/api/nvd.js';
 import { SOURCE_LIST } from '../../services/api/sources.js';
 import { useKev, useRecentCves } from '../../modules/cyber/useCyberData.js';
 import { useSatelliteGroup } from '../../modules/space/useSpaceData.js';
-import { useMarine, useStationConditions } from '../../modules/ocean/useOceanData.js';
+import { useMarine, useStationConditions, useStations } from '../../modules/ocean/useOceanData.js';
+import { countByCoast } from '../../utils/geo.js';
 import { useSelectedStation } from '../../modules/ocean/OceanDashboard.jsx';
 import GroundTrack from '../../modules/space/GroundTrack.jsx';
 import TideChart from '../../modules/ocean/TideChart.jsx';
@@ -33,6 +34,7 @@ export default function OverviewPage() {
   const kev = useKev();
   const stations = useSatelliteGroup('stations');
   const { station } = useSelectedStation();
+  const stationList = useStations();
   const conditions = useStationConditions(station);
   const marine = useMarine(station?.lat, station?.lng);
   const { records, summary } = useApiHealth();
@@ -157,6 +159,30 @@ export default function OverviewPage() {
 
         <Panel title={`Water level · ${station?.name || ''}`} subtitle="Observed vs predicted" icon={Waves} resource={conditions} sources={['noaaTides']} span={2}>
           {(data) => <TideChart observed={data.observed} predicted={data.predicted} datum={data.datum} />}
+        </Panel>
+        <Panel title="KEV vendors by region" subtitle="Headquarters, additions in the last 12 months" icon={Globe2} resource={kev} sources={['kev']}>
+          {(data) => (
+            <DoughnutChart
+              labels={data.summary.regions.map(([name]) => name)}
+              values={data.summary.regions.map(([, n]) => n)}
+              height={220}
+              label="KEV vendor regions"
+            />
+          )}
+        </Panel>
+        <Panel title="NOAA gauges by coast" subtitle="Water-level station directory" icon={MapPin} resource={stationList} sources={['noaaMeta']} span={2}>
+          {(data) => {
+            const coasts = countByCoast(data);
+            return (
+              <BarChart
+                horizontal
+                labels={coasts.map((c) => c.name)}
+                datasets={[{ label: 'Stations', data: coasts.map((c) => c.count), color: PALETTE.cyan }]}
+                height={220}
+                label="Stations by coast"
+              />
+            );
+          }}
         </Panel>
         <Panel title="Feed health" icon={Activity} sources={[]}>
           <ul className="health-list">

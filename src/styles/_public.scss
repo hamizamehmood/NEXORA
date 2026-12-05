@@ -732,6 +732,40 @@
   }
 }
 
+.coverage-block {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+
+  @include up($bp-md) {
+    grid-template-columns: 1fr 1.15fr;
+  }
+
+  h2 {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    margin-bottom: 0.6rem;
+  }
+
+  &__chart {
+    padding: 1.25rem;
+  }
+}
+
+.coast-list {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.92rem;
+  }
+}
+
 .not-found {
   min-height: 100vh;
   display: flex;

@@ -1,6 +1,7 @@
 import { fetchJson } from './http.js';
 import { API_SOURCES } from './sources.js';
 import { countBy, parseUtc, topEntries } from '../../utils/format.js';
+import { presentGeo, vendorGeo } from '../../utils/geo.js';
 
 const SOURCE = 'kev';
 
@@ -69,5 +70,7 @@ export function summarizeKev(catalog, now = new Date()) {
       ),
       8,
     ),
+    countries: presentGeo(topEntries(countBy(recentWindow, (v) => vendorGeo(v.vendor).country), 10)),
+    regions: presentGeo(topEntries(countBy(recentWindow, (v) => vendorGeo(v.vendor).region), 8)),
   };
 }

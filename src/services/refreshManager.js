@@ -1,21 +1,25 @@
 import { readStorage, writeStorage } from '../utils/storage.js';
 
 const STORAGE_KEY = 'refresh';
+const SCHEMA = 2;
 export const DEFAULT_REFRESH_SETTINGS = {
-  intervalMinutes: 30,
+  intervalMinutes: 2,
   enabled: true,
   pauseWhenHidden: false,
 };
-export const REFRESH_INTERVAL_OPTIONS = [5, 10, 15, 30, 60];
+export const REFRESH_INTERVAL_OPTIONS = [2, 5, 10, 15, 30, 60];
 
 const listeners = new Set();
 let timer = null;
 let pendingWhileHidden = false;
 
 const stored = readStorage(STORAGE_KEY, {});
+const resetInterval = stored.v !== SCHEMA;
 let state = {
   ...DEFAULT_REFRESH_SETTINGS,
   ...stored,
+  intervalMinutes: resetInterval ? DEFAULT_REFRESH_SETTINGS.intervalMinutes : stored.intervalMinutes,
+  v: SCHEMA,
   tick: 0,
   lastRefreshAt: Date.now(),
   lastReason: 'initial',
@@ -33,8 +37,10 @@ function setState(patch) {
 
 function persist() {
   const { intervalMinutes, enabled, pauseWhenHidden } = state;
-  writeStorage(STORAGE_KEY, { intervalMinutes, enabled, pauseWhenHidden });
+  writeStorage(STORAGE_KEY, { intervalMinutes, enabled, pauseWhenHidden, v: SCHEMA });
 }
+
+if (resetInterval) persist();
 
 function schedule() {
   clearTimeout(timer);
@@ -69,7 +75,7 @@ schedule();
 
 /**
  * Global refresh scheduler. Every subscribed data hook re-fetches when `tick`
- * increments, which happens automatically every `intervalMinutes` (30 by
+ * increments, which happens automatically every `intervalMinutes` (2 by
  * default) or on demand through `refreshNow()`.
  */
 export const refreshManager = {

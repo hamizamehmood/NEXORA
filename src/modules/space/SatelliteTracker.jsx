@@ -66,6 +66,18 @@ export default function SatelliteTracker({ satellite, now }) {
           <dt>Element age</dt>
           <dd>{pos ? `${formatNumber(pos.epochAgeHours, 1)} h` : '—'}</dd>
         </div>
+        <div>
+          <dt>Owner</dt>
+          <dd>{satellite.owner || '—'}</dd>
+        </div>
+        <div>
+          <dt>Region</dt>
+          <dd>{satellite.region || '—'}</dd>
+        </div>
+        <div>
+          <dt>Launch site</dt>
+          <dd>{satellite.launchSite || '—'}</dd>
+        </div>
       </dl>
       <p className="muted small">
         Position propagated in-browser from CelesTrak mean elements (two-body + J2). Accuracy degrades as element age
