@@ -18,45 +18,76 @@ import {
 } from 'lucide-react';
 import { useKev, useRecentCves } from '../../modules/cyber/useCyberData.js';
 import { useSatelliteGroup } from '../../modules/space/useSpaceData.js';
-import { useStationConditions, useStations } from '../../modules/ocean/useOceanData.js';
+import { useMarine, useStationConditions, useStations } from '../../modules/ocean/useOceanData.js';
 import { DEFAULT_STATION_ID } from '../../services/api/noaaTides.js';
 import { SOURCE_LIST } from '../../services/api/sources.js';
 import { LineChart } from '../../charts/charts.jsx';
 import { PALETTE } from '../../charts/chartTheme.js';
 import { useNow } from '../../hooks/useNow.js';
+import { useGsapHero, useGsapReveal } from '../../hooks/useGsapReveal.js';
 import { countByCoast } from '../../utils/geo.js';
 import LiveFrame from '../../components/LiveFrame.jsx';
+import LiveDot from '../../components/LiveDot.jsx';
 import { propagate } from '../../utils/orbit.js';
 import { formatDate, formatNumber } from '../../utils/format.js';
 
 const CAPABILITIES = [
-  { icon: Database, title: 'Live public data only', text: 'Every figure is pulled directly from authoritative providers such as NIST, CISA, FIRST, CelesTrak and NOAA. No mock datasets, ever.' },
-  { icon: RefreshCw, title: 'Automatic 2-minute refresh', text: 'A central refresh manager re-synchronises every module every 2 minutes by default, with instant manual refresh.' },
-  { icon: Activity, title: 'API health monitoring', text: 'Latency, failures and availability of every upstream feed are measured on each request and visualised in real time.' },
-  { icon: Flame, title: 'Threat correlation', text: 'NVD severity, CISA exploitation status and FIRST EPSS probability are joined per CVE for risk-based prioritisation.' },
-  { icon: Orbit, title: 'In-browser orbital mechanics', text: 'Satellite positions and ground tracks are propagated client-side from the latest orbital element sets.' },
-  { icon: Lock, title: 'Zero backend, zero secrets', text: 'A pure React application. No server, no database, no API keys; only non-sensitive preferences stay in your browser.' },
+  {
+    icon: Database,
+    title: '100% live public feeds',
+    text: 'Every single number comes directly from NIST, CISA, FIRST, CelesTrak, NOAA, and Open-Meteo. Zero fake or hardcoded demo data.',
+  },
+  {
+    icon: RefreshCw,
+    title: 'Automatic 2-minute sync',
+    text: 'All modules refresh automatically every 2 minutes in the background, with a one-click Refresh button anytime during a meeting.',
+  },
+  {
+    icon: Activity,
+    title: 'Built-in API health monitor',
+    text: 'Response speed, uptime, and errors for every upstream provider are measured live so clients can see proof of live data.',
+  },
+  {
+    icon: Flame,
+    title: 'Plain-English threat clarity',
+    text: 'Raw security codes (CVE, CVSS, KEV, EPSS) are translated into clear danger levels, active attacks, and 30-day risk odds.',
+  },
+  {
+    icon: Orbit,
+    title: 'Live orbital calculation',
+    text: 'Satellite coordinates, speed, and next-orbit ground tracks update in real time right inside the browser.',
+  },
+  {
+    icon: Lock,
+    title: 'Zero backend, zero secrets',
+    text: 'Pure frontend React application with no database or private API keys — fast to host, audit, and present anywhere.',
+  },
 ];
 
-function LiveStat({ label, value, loading, icon: Icon, tone }) {
+function LiveStat({ label, value, sub, loading, icon: Icon, tone }) {
   return (
     <div className={`live-stat live-stat--${tone}`}>
       <Icon size={18} />
       <div>
         <strong>{loading ? <span className="shimmer" /> : value}</strong>
         <span>{label}</span>
+        {sub && <small className="live-stat__sub">{sub}</small>}
       </div>
     </div>
   );
 }
 
 export default function HomePage() {
+  const heroRef = useGsapHero();
+  const pageRef = useGsapReveal({ childSelector: '.reveal-child' });
+
   const kev = useKev();
   const cves = useRecentCves();
   const stations = useSatelliteGroup('stations');
   const stationList = useStations();
   const station = useMemo(() => stationList.data?.find((s) => s.id === DEFAULT_STATION_ID), [stationList.data]);
   const conditions = useStationConditions(station);
+  const marine = useMarine(station?.lat, station?.lng);
   const now = useNow(4000);
 
   const iss = stations.data?.satellites.find((s) => s.id === 25544);
@@ -70,61 +101,96 @@ export default function HomePage() {
     if (!k) return null;
     const keys = Object.keys(k.monthly);
     return {
-      labels: keys.map((m) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })),
-      datasets: [{ label: 'Newly exploited CVEs', data: keys.map((m) => k.monthly[m]), color: PALETTE.rose }],
+      labels: keys.map((m) =>
+        new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
+      ),
+      datasets: [{ label: 'Flaws added to CISA attack list', data: keys.map((m) => k.monthly[m]), color: PALETTE.rose }],
     };
   }, [k]);
 
   return (
-    <>
-      <section className="hero">
+    <div ref={pageRef}>
+      <section className="hero" ref={heroRef}>
         <div className="hero__bg" aria-hidden="true" />
         <div className="container hero__inner">
           <div className="hero__copy">
-            <span className="eyebrow">
-              <span className="pulse-dot" /> Live multi-domain intelligence
+            <span className="eyebrow hero-reveal">
+              <LiveDot /> Multi-domain intelligence
             </span>
-            <h1>
-              Intelligence across <span className="grad-cyber">cyberspace</span>, <span className="grad-space">orbit</span> and{' '}
-              <span className="grad-ocean">ocean</span>.
+            <h1 className="hero-reveal">
+              Clear live intelligence across <span className="grad-cyber">cyber</span>,{' '}
+              <span className="grad-space">space</span> &amp; <span className="grad-ocean">ocean</span>.
             </h1>
-            <p className="lead">
-              The website shows what NEXORA watches and what each reading means. The dashboard is where you filter a
-              coast, inspect one vulnerability, or follow a satellite. Every figure comes from a public API.
+            <p className="lead hero-reveal">
+              NEXORA turns complex government and scientific feeds into plain-English dashboards. Switch tabs above to
+              explore each domain, see real geographic coverage, or open the live command centre.
             </p>
-            <div className="hero__ctas">
+            <div className="hero__ctas hero-reveal">
               <Link to="/dashboard" className="btn btn--primary btn--lg">
-                Launch Dashboard <ArrowRight size={18} />
+                Launch Live Dashboard <ArrowRight size={18} />
               </Link>
-              <Link to="/divisions" className="btn btn--ghost btn--lg">
-                Explore Divisions
+              <Link to="/cyber" className="btn btn--ghost btn--lg">
+                Explore Cyber, Space &amp; Ocean
               </Link>
+            </div>
+            <div className="hero__trust hero-reveal">
+              <span>{SOURCE_LIST.length} live public APIs</span>
+              <span>·</span>
+              <span>2-min auto sync</span>
+              <span>·</span>
+              <span>Zero mock data</span>
             </div>
           </div>
-          <div className="hero__visual">
-            <img src="/images/earth-orbit.jpg" alt="Earth photographed from orbit" className="hero__photo" />
-            <LiveFrame
-              title="Live readings on this page"
-              explain="These four numbers are requested when the page opens. New vulnerability records come from NIST. Known exploited flaws come from CISA. The station position comes from CelesTrak. The water level comes from the NOAA gauge at San Francisco."
-            >
-            <div className="hero__live">
-              <LiveStat tone="cyber" icon={ShieldAlert} label={`New vulnerability records, last ${cves.data?.days ?? 7} days`} value={formatNumber(cves.data?.total)} loading={cves.loading} />
-              <LiveStat tone="amber" icon={Flame} label="Flaws attackers are already using" value={formatNumber(k?.total)} loading={kev.loading} />
-              <LiveStat
-                tone="space"
-                icon={Satellite}
-                label="Space station position (latitude, longitude)"
-                value={issPos ? `${issPos.lat.toFixed(2)}°, ${issPos.lon.toFixed(2)}°` : '—'}
-                loading={stations.loading}
-              />
-              <LiveStat
-                tone="ocean"
-                icon={Waves}
-                label="San Francisco water level above low tide"
-                value={conditions.data?.waterLevel ? `${formatNumber(conditions.data.waterLevel.v, 2)} m` : '—'}
-                loading={conditions.loading || stationList.loading}
-              />
+
+          <div className="hero__visual hero-reveal">
+            <div className="hero__photo-frame">
+              <img src="/images/earth-orbit.jpg" alt="Earth photographed from orbit at night" className="hero__photo parallax-media" />
+              <div className="hero__photo-tag">
+                <LiveDot /> Global telemetry active
+              </div>
             </div>
+            <LiveFrame
+              title="Live readings right now"
+              explain="These four numbers are requested straight from NIST, CISA, CelesTrak, and NOAA as soon as the page opens. Click the magnify button to view them full-screen."
+            >
+              <div className="hero__live">
+                <LiveStat
+                  tone="cyber"
+                  icon={ShieldAlert}
+                  label={`New software flaws (${cves.data?.days ?? 7} days)`}
+                  sub="NIST NVD feed"
+                  value={formatNumber(cves.data?.total)}
+                  loading={cves.loading}
+                />
+                <LiveStat
+                  tone="amber"
+                  icon={Flame}
+                  label="Flaws used in real attacks"
+                  sub={k ? `+${k.added30d} added last 30 days` : 'CISA KEV catalogue'}
+                  value={formatNumber(k?.total)}
+                  loading={kev.loading}
+                />
+                <LiveStat
+                  tone="space"
+                  icon={Satellite}
+                  label="Space Station (ISS) position"
+                  sub={issPos ? `${formatNumber(issPos.altitude, 0)} km high · ${formatNumber(issPos.velocity * 3600, 0)} km/h` : 'CelesTrak live'}
+                  value={issPos ? `${issPos.lat.toFixed(1)}°, ${issPos.lon.toFixed(1)}°` : '—'}
+                  loading={stations.loading}
+                />
+                <LiveStat
+                  tone="ocean"
+                  icon={Waves}
+                  label="San Francisco water level"
+                  sub={
+                    marine.data?.current?.wave_height != null
+                      ? `Offshore waves ${formatNumber(marine.data.current.wave_height, 1)} m`
+                      : 'NOAA pier gauge'
+                  }
+                  value={conditions.data?.waterLevel ? `${formatNumber(conditions.data.waterLevel.v, 2)} m` : '—'}
+                  loading={conditions.loading || stationList.loading}
+                />
+              </div>
             </LiveFrame>
           </div>
         </div>
@@ -132,53 +198,96 @@ export default function HomePage() {
 
       <section className="section" id="divisions">
         <div className="container">
-          <div className="section__head">
+          <div className="section__head reveal-child">
             <span className="eyebrow">Three intelligence divisions</span>
-            <h2>Three questions, three feeds</h2>
-            <p className="muted">Each card is one question. The dashboard answers it with the live source named on the card.</p>
+            <h2>Three real-world questions, answered live</h2>
+            <p className="muted">
+              Click any card for a plain-English visual walkthrough, or jump straight into its interactive dashboard.
+            </p>
           </div>
-          <div className="card-grid card-grid--3">
+          <div className="card-grid card-grid--3 reveal-stagger">
             <article className="feature-card feature-card--cyber">
-              <img src="/images/cyber-ops.jpg" alt="Operations room with security monitors" />
-              <ShieldAlert size={28} />
+              <div className="feature-card__media">
+                <img src="/images/cyber-ops.jpg" alt="Security operations room with live global threat monitors" />
+                <span className="feature-card__pill">
+                  <LiveDot /> {k ? `${formatNumber(k.total)} active threats` : 'Live CISA feed'}
+                </span>
+              </div>
+              <ShieldAlert size={26} />
               <h3>Cyber: what is being attacked</h3>
-              <p>New flaw records, which of them attackers are already using, and the chance a flaw gets used in the next 30 days.</p>
+              <p>
+                See newly discovered software flaws, which ones hackers already exploit today, and the 30-day attack
+                probability for each bug.
+              </p>
               <ul>
-                <li>NIST publishes the new records and a severity score</li>
-                <li>CISA lists the ones confirmed in real attacks</li>
-                <li>FIRST estimates the chance of exploitation</li>
+                <li>NIST NVD scores every new flaw from 0 to 10</li>
+                <li>CISA KEV flags flaws confirmed in active attacks</li>
+                <li>FIRST EPSS predicts 30-day attack likelihood</li>
               </ul>
-              <Link to="/dashboard/cyber" className="link-inline">
-                Open Cyber module <ArrowRight size={14} />
-              </Link>
+              <div className="feature-card__links">
+                <Link to="/cyber" className="link-inline">
+                  Explore Cyber <ArrowRight size={14} />
+                </Link>
+                <Link to="/dashboard/cyber" className="btn btn--ghost btn--sm">
+                  Dashboard
+                </Link>
+              </div>
             </article>
+
             <article className="feature-card feature-card--space">
-              <img src="/images/satellite.jpg" alt="Communications satellite above Earth" />
-              <Satellite size={28} />
-              <h3>Space: where objects are</h3>
-              <p>Pick a catalogue, see each object on a map, and read who owns it. The position is calculated in your browser from the latest orbit file.</p>
+              <div className="feature-card__media">
+                <img src="/images/satellite.jpg" alt="Earth observation satellite in orbit with solar panels" />
+                <span className="feature-card__pill">
+                  <LiveDot /> {issPos ? `ISS · ${formatNumber(issPos.altitude, 0)} km` : 'Live CelesTrak'}
+                </span>
+              </div>
+              <Satellite size={26} />
+              <h3>Space: who is overhead now</h3>
+              <p>
+                Follow the Space Station or browse 13 satellite catalogues, check owner countries, and watch live paths
+                move across Earth.
+              </p>
               <ul>
-                <li>CelesTrak supplies the orbit file and the owner country</li>
-                <li>The map shows the current point under each object</li>
-                <li>Low, medium, and geosynchronous orbits are labeled</li>
+                <li>CelesTrak supplies live orbit files &amp; owner registry</li>
+                <li>Real-time ground track calculated in your browser</li>
+                <li>Clear orbit zones: Low (LEO), Medium &amp; Geostationary</li>
               </ul>
-              <Link to="/dashboard/space" className="link-inline">
-                Open Space module <ArrowRight size={14} />
-              </Link>
+              <div className="feature-card__links">
+                <Link to="/space" className="link-inline">
+                  Explore Space <ArrowRight size={14} />
+                </Link>
+                <Link to="/dashboard/space" className="btn btn--ghost btn--sm">
+                  Dashboard
+                </Link>
+              </div>
             </article>
+
             <article className="feature-card feature-card--ocean">
-              <img src="/images/ocean-coast.jpg" alt="Coastline with waves and a small pier" />
-              <Waves size={28} />
-              <h3>Ocean: how high the water is</h3>
-              <p>Choose a US coast, then one NOAA gauge. You see the measured water level, the predicted tide, and the waves offshore.</p>
+              <div className="feature-card__media">
+                <img src="/images/ocean-coast.jpg" alt="Coastal monitoring pier surrounded by ocean swells" />
+                <span className="feature-card__pill">
+                  <LiveDot /> {stationList.data ? `${formatNumber(stationList.data.length)} US gauges` : 'Live NOAA'}
+                </span>
+              </div>
+              <Waves size={26} />
+              <h3>Ocean: tides, surge &amp; waves</h3>
+              <p>
+                Pick any US coastline and pier gauge to compare real water height against the tide forecast and check
+                offshore wave heights.
+              </p>
               <ul>
-                <li>NOAA reports the gauge reading, tide, wind, and temperature</li>
-                <li>The same directory groups gauges by coast</li>
-                <li>Open-Meteo adds wave height and sea temperature</li>
+                <li>NOAA measures live water height, wind &amp; water temp</li>
+                <li>Instantly spot storm surge above normal tide</li>
+                <li>Open-Meteo adds offshore wave &amp; swell forecasts</li>
               </ul>
-              <Link to="/dashboard/ocean" className="link-inline">
-                Open Ocean module <ArrowRight size={14} />
-              </Link>
+              <div className="feature-card__links">
+                <Link to="/ocean" className="link-inline">
+                  Explore Ocean <ArrowRight size={14} />
+                </Link>
+                <Link to="/dashboard/ocean" className="btn btn--ghost btn--sm">
+                  Dashboard
+                </Link>
+              </div>
             </article>
           </div>
         </div>
@@ -186,19 +295,20 @@ export default function HomePage() {
 
       <section className="section section--alt">
         <div className="container">
-          <div className="section__head">
+          <div className="section__head reveal-child">
             <span className="eyebrow">
-              <Globe2 size={14} /> Geographic coverage
+              <Globe2 size={14} /> Honest geographic coverage
             </span>
-            <h2>Broken out the way the sources are published</h2>
+            <h2>Real geography straight from each feed</h2>
             <p className="muted">
-              Victim country is not in a CVE record, and NOAA does not run a global tide network. NEXORA shows the
-              geography each feed actually carries.
+              We never fabricate map pins. Every country or coast breakdown comes directly from what the public source
+              publishes — vendor HQ, satellite owner, or coastal gauge region.
             </p>
           </div>
-          <div className="coverage-block">
-            <div>
-              <h3>Vendor regions in the KEV catalogue</h3>
+          <div className="coverage-block reveal-child">
+            <div className="coverage-summary-card">
+              <h3>Cyber · Vendor regions (last 12 months)</h3>
+              <p className="muted small">Where companies behind actively exploited software are headquartered.</p>
               <ul className="coast-list">
                 {vendorRegions.map(([name, count]) => (
                   <li key={name}>
@@ -206,11 +316,16 @@ export default function HomePage() {
                     <strong>{count}</strong>
                   </li>
                 ))}
-                {!vendorRegions.length && <li><span className="muted">Loading CISA KEV…</span></li>}
+                {!vendorRegions.length && (
+                  <li>
+                    <span className="muted">Loading CISA catalogue…</span>
+                  </li>
+                )}
               </ul>
             </div>
-            <div>
-              <h3>NOAA water-level gauges by coast</h3>
+            <div className="coverage-summary-card">
+              <h3>Ocean · NOAA gauges by coast</h3>
+              <p className="muted small">Active physical water-level stations ready to inspect.</p>
               <ul className="coast-list">
                 {coasts.map((coast) => (
                   <li key={coast.id}>
@@ -218,23 +333,77 @@ export default function HomePage() {
                     <strong>{coast.count}</strong>
                   </li>
                 ))}
-                {!coasts.length && <li><span className="muted">Loading the NOAA directory…</span></li>}
+                {!coasts.length && (
+                  <li>
+                    <span className="muted">Loading NOAA station directory…</span>
+                  </li>
+                )}
               </ul>
             </div>
           </div>
-          <Link to="/coverage" className="btn btn--ghost" style={{ marginTop: '1.5rem' }}>
-            See country and region coverage <ArrowRight size={16} />
-          </Link>
+          <div className="reveal-child" style={{ marginTop: '1.5rem' }}>
+            <Link to="/coverage" className="btn btn--primary">
+              Open interactive Coverage Theme View <ArrowRight size={16} />
+            </Link>
+          </div>
         </div>
       </section>
 
       <section className="section">
-        <div className="container">
-          <div className="section__head">
-            <span className="eyebrow">Platform capabilities</span>
-            <h2>Built for real-time awareness</h2>
+        <div className="container snapshot reveal-child">
+          <div className="snapshot__copy">
+            <span className="eyebrow eyebrow--cyber">
+              <LiveDot /> Cyber Snapshot
+            </span>
+            <h2>Flaws hackers are exploiting right now</h2>
+            <p className="muted">
+              Below are the newest entries added to the official US CISA Known Exploited Vulnerabilities list — real
+              bugs seen in active attacks, streamed live as you view this page.
+            </p>
+            {kev.data && (
+              <ul className="feed-list">
+                {kev.data.catalog.vulnerabilities.slice(0, 5).map((v) => (
+                  <li key={v.id}>
+                    <span className="cve-id">{v.id}</span>
+                    <span className="feed-list__text">
+                      <strong>{v.vendor}</strong> · {v.product}
+                    </span>
+                    <small className="muted">{formatDate(v.dateAdded + 'T00:00:00Z')}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link to="/cyber" className="link-inline">
+              Explore full Cyber intelligence view <ArrowRight size={14} />
+            </Link>
           </div>
-          <div className="card-grid card-grid--3">
+          <LiveFrame
+            title="Monthly real-world attacks added to CISA list"
+            explain="Each point shows how many software flaws CISA confirmed as actively exploited during that month. A higher bar means more confirmed real-world threats entered the public watchlist."
+          >
+            <div className="snapshot__chart panel">
+              {trend ? (
+                <LineChart
+                  labels={trend.labels}
+                  datasets={trend.datasets}
+                  height={280}
+                  label="CISA KEV additions per month"
+                />
+              ) : (
+                <div className="loader">{kev.error ? kev.error.message : 'Loading CISA KEV…'}</div>
+              )}
+            </div>
+          </LiveFrame>
+        </div>
+      </section>
+
+      <section className="section section--alt">
+        <div className="container">
+          <div className="section__head reveal-child">
+            <span className="eyebrow">Platform capabilities</span>
+            <h2>Built for live executive demos &amp; daily operations</h2>
+          </div>
+          <div className="card-grid card-grid--3 reveal-stagger">
             {CAPABILITIES.map((c) => (
               <article key={c.title} className="cap-card">
                 <span className="cap-card__icon">
@@ -249,83 +418,51 @@ export default function HomePage() {
       </section>
 
       <section className="section">
-        <div className="container snapshot">
-          <div className="snapshot__copy">
-            <span className="eyebrow">Live snapshot</span>
-            <h2>Active exploitation, right now</h2>
-            <p className="muted">
-              New entries in the CISA Known Exploited Vulnerabilities catalogue over the last twelve months, streamed from
-              the official dataset as you load this page.
-            </p>
-            {kev.data && (
-              <ul className="feed-list">
-                {kev.data.catalog.vulnerabilities.slice(0, 5).map((v) => (
-                  <li key={v.id}>
-                    <span className="cve-id">{v.id}</span>
-                    <span className="feed-list__text">
-                      {v.vendor} {v.product}
-                    </span>
-                    <small className="muted">{formatDate(v.dateAdded + 'T00:00:00Z')}</small>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <LiveFrame
-            title="Newly exploited vulnerabilities"
-            explain="Each point is how many vulnerabilities CISA added to the known-exploited catalogue in that month. A rise means more confirmed attacks entered the public list, not more attacks measured by NEXORA."
-          >
-          <div className="snapshot__chart panel">
-            {trend ? (
-              <LineChart labels={trend.labels} datasets={trend.datasets} height={280} label="KEV additions per month" />
-            ) : (
-              <div className="loader">{kev.error ? kev.error.message : 'Loading CISA KEV…'}</div>
-            )}
-          </div>
-          </LiveFrame>
-        </div>
-      </section>
-
-      <section className="section section--alt">
         <div className="container">
-          <div className="section__head">
+          <div className="section__head reveal-child">
             <span className="eyebrow">How it works</span>
-            <h2>From public feed to decision in seconds</h2>
+            <h2>From public feed to clear decision in 4 steps</h2>
           </div>
-          <ol className="steps">
+          <ol className="steps reveal-stagger">
             <li>
               <Cpu size={20} />
-              <h3>Fetch</h3>
-              <p>Your browser calls each provider directly with the native Fetch API; no intermediary servers.</p>
+              <h3>1. Fetch live</h3>
+              <p>Your browser calls each official public API directly — no middleman server or stale cache.</p>
             </li>
             <li>
               <Gauge size={20} />
-              <h3>Measure</h3>
-              <p>Every response is timed and recorded by the API health monitor.</p>
+              <h3>2. Verify health</h3>
+              <p>Every request is timed and logged inside the API Monitor so uptime is transparent.</p>
             </li>
             <li>
               <Orbit size={20} />
-              <h3>Analyse</h3>
-              <p>Data is normalised, correlated and transformed into metrics and charts in-browser.</p>
+              <h3>3. Translate</h3>
+              <p>Raw codes, orbits, and tide logs are turned into plain-English scores, charts, and maps.</p>
             </li>
             <li>
               <BellRing size={20} />
-              <h3>Refresh</h3>
-              <p>The refresh manager re-synchronises all modules every 2 minutes automatically.</p>
+              <h3>4. Stay fresh</h3>
+              <p>Auto-refresh updates every module every 2 minutes, or on demand with one click.</p>
             </li>
           </ol>
         </div>
       </section>
 
-      <section className="section">
-        <div className="container">
+      <section className="section section--alt">
+        <div className="container reveal-child">
           <div className="section__head">
             <span className="eyebrow">Trusted data providers</span>
-            <h2>{SOURCE_LIST.length} public feeds, zero API keys</h2>
+            <h2>{SOURCE_LIST.length} authoritative public feeds, zero API keys</h2>
           </div>
           <div className="source-strip">
             {SOURCE_LIST.map((s) => (
-              <a key={s.id} href={s.docs} target="_blank" rel="noreferrer" className={`source-chip source-chip--${s.division}`}>
+              <a
+                key={s.id}
+                href={s.docs}
+                target="_blank"
+                rel="noreferrer"
+                className={`source-chip source-chip--${s.division}`}
+              >
                 {s.name}
               </a>
             ))}
@@ -333,15 +470,20 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section cta">
+      <section className="section cta reveal-child">
         <div className="container cta__inner">
-          <h2>Ready to see the whole picture?</h2>
-          <p>Open the command dashboard and watch three domains update live.</p>
-          <Link to="/dashboard" className="btn btn--primary btn--lg">
-            Enter NEXORA <ArrowRight size={18} />
-          </Link>
+          <h2>Ready to see all three domains live?</h2>
+          <p>Open the NEXORA command dashboard to filter coasts, inspect software flaws, and track satellites in real time.</p>
+          <div className="cta__actions">
+            <Link to="/dashboard" className="btn btn--primary btn--lg">
+              Enter Command Dashboard <ArrowRight size={18} />
+            </Link>
+            <Link to="/coverage" className="btn btn--ghost btn--lg">
+              View Coverage Map
+            </Link>
+          </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

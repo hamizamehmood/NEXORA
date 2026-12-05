@@ -3,11 +3,11 @@ import { propagate } from '../../utils/orbit.js';
 import { formatDateTime, formatNumber, parseUtc } from '../../utils/format.js';
 
 function hemisphere(value, pos, neg) {
-  return `${Math.abs(value).toFixed(3)}° ${value >= 0 ? pos : neg}`;
+  return `${Math.abs(value).toFixed(2)}° ${value >= 0 ? pos : neg}`;
 }
 
 export default function SatelliteTracker({ satellite, now }) {
-  if (!satellite) return <p className="muted">Select a satellite from the catalogue.</p>;
+  if (!satellite) return <p className="muted">Select a spacecraft from the catalogue below to track it live.</p>;
   const pos = propagate(satellite, new Date(now));
   const o = satellite.orbit;
   const epoch = parseUtc(satellite.EPOCH);
@@ -15,10 +15,14 @@ export default function SatelliteTracker({ satellite, now }) {
   const items = [
     { icon: Navigation, label: 'Latitude', value: pos ? hemisphere(pos.lat, 'N', 'S') : '—' },
     { icon: Compass, label: 'Longitude', value: pos ? hemisphere(pos.lon, 'E', 'W') : '—' },
-    { icon: MoveVertical, label: 'Altitude', value: pos ? `${formatNumber(pos.altitude, 1)} km` : '—' },
-    { icon: Gauge, label: 'Velocity', value: pos ? `${formatNumber(pos.velocity, 3)} km/s` : '—' },
-    { icon: Orbit, label: 'Period', value: o.period ? `${formatNumber(o.period, 1)} min` : '—' },
-    { icon: Timer, label: 'Element epoch', value: formatDateTime(epoch) },
+    { icon: MoveVertical, label: 'Height above Earth', value: pos ? `${formatNumber(pos.altitude, 1)} km` : '—' },
+    {
+      icon: Gauge,
+      label: 'Current speed',
+      value: pos ? `${formatNumber(pos.velocity * 3600, 0)} km/h` : '—',
+    },
+    { icon: Orbit, label: 'One full lap', value: o.period ? `${formatNumber(o.period, 1)} min` : '—' },
+    { icon: Timer, label: 'Orbit updated', value: formatDateTime(epoch) },
   ];
 
   return (
@@ -27,7 +31,7 @@ export default function SatelliteTracker({ satellite, now }) {
         <div>
           <h4>{satellite.name}</h4>
           <p className="muted mono">
-            NORAD {satellite.id} · {satellite.intlDesignator}
+            NORAD #{satellite.id} · {satellite.owner || 'Owner unlisted'}
           </p>
         </div>
         <span className={`tag tag--orbit-${o.orbitClass.toLowerCase()}`}>{o.orbitClass}</span>
@@ -43,45 +47,32 @@ export default function SatelliteTracker({ satellite, now }) {
       </div>
       <dl className="kv-grid kv-grid--3">
         <div>
-          <dt>Perigee</dt>
+          <dt>Lowest point</dt>
           <dd>{formatNumber(o.perigee, 0)} km</dd>
         </div>
         <div>
-          <dt>Apogee</dt>
+          <dt>Highest point</dt>
           <dd>{formatNumber(o.apogee, 0)} km</dd>
         </div>
         <div>
-          <dt>Inclination</dt>
-          <dd>{formatNumber(o.inclination, 2)}°</dd>
+          <dt>Orbit tilt</dt>
+          <dd>{formatNumber(o.inclination, 1)}°</dd>
         </div>
         <div>
-          <dt>Eccentricity</dt>
-          <dd>{o.eccentricity.toFixed(5)}</dd>
+          <dt>Speed (km/s)</dt>
+          <dd>{pos ? `${formatNumber(pos.velocity, 2)} km/s` : '—'}</dd>
         </div>
         <div>
-          <dt>Rev at epoch</dt>
-          <dd>{formatNumber(satellite.REV_AT_EPOCH)}</dd>
-        </div>
-        <div>
-          <dt>Element age</dt>
-          <dd>{pos ? `${formatNumber(pos.epochAgeHours, 1)} h` : '—'}</dd>
-        </div>
-        <div>
-          <dt>Owner</dt>
+          <dt>Owner country</dt>
           <dd>{satellite.owner || '—'}</dd>
         </div>
         <div>
-          <dt>Region</dt>
+          <dt>World region</dt>
           <dd>{satellite.region || '—'}</dd>
-        </div>
-        <div>
-          <dt>Launch site</dt>
-          <dd>{satellite.launchSite || '—'}</dd>
         </div>
       </dl>
       <p className="muted small">
-        Position propagated in-browser from CelesTrak mean elements (two-body + J2). Accuracy degrades as element age
-        grows.
+        Live position calculated right in your browser from CelesTrak orbital elements (two-body + Earth bulge J2).
       </p>
     </div>
   );

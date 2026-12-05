@@ -10,10 +10,10 @@ export default function KevTable({ items, epss, onSelect, selectedId }) {
   );
   const columns = useMemo(
     () => [
-      { key: 'id', header: 'CVE', width: 140, render: (r) => <span className="cve-id">{r.id}</span> },
+      { key: 'id', header: 'Flaw ID', width: 145, render: (r) => <span className="cve-id">{r.id}</span> },
       {
         key: 'vendor',
-        header: 'Vendor / Product',
+        header: 'Vendor & Product',
         render: (r) => (
           <div className="cell-summary">
             <strong>{r.vendor}</strong>
@@ -21,31 +21,31 @@ export default function KevTable({ items, epss, onSelect, selectedId }) {
           </div>
         ),
       },
-      { key: 'name', header: 'Vulnerability', sortable: false, render: (r) => truncate(r.name, 70) },
+      { key: 'name', header: 'What is exploited', sortable: false, render: (r) => truncate(r.name, 70) },
       {
         key: 'epss',
-        header: 'EPSS',
+        header: 'Attack %',
         align: 'right',
-        width: 80,
+        width: 86,
         render: (r) => <span className="mono">{r.epss == null ? '—' : formatPercent(r.epss, 1)}</span>,
       },
       {
         key: 'ransomware',
-        header: 'Ransomware',
-        width: 100,
+        header: 'Ransomware?',
+        width: 112,
         sortValue: (r) => (r.ransomware ? 1 : 0),
-        render: (r) => (r.ransomware ? <span className="tag tag--danger">Known</span> : <span className="muted">Unknown</span>),
+        render: (r) => (r.ransomware ? <span className="tag tag--danger">Used in attacks</span> : <span className="muted">Not linked</span>),
       },
       {
         key: 'dateAdded',
-        header: 'Added',
-        width: 110,
+        header: 'Added to CISA',
+        width: 115,
         render: (r) => <span className="nowrap">{formatDate(r.dateAdded + 'T00:00:00Z')}</span>,
       },
       {
         key: 'dueDate',
-        header: 'Due',
-        width: 110,
+        header: 'Patch deadline',
+        width: 115,
         render: (r) => (
           <span className={`nowrap ${r.dueDate >= today ? 'text-warning' : 'muted'}`}>
             {formatDate(r.dueDate + 'T00:00:00Z')}
@@ -60,7 +60,7 @@ export default function KevTable({ items, epss, onSelect, selectedId }) {
       columns={columns}
       rows={rows}
       searchKeys={['id', 'vendor', 'product', 'name']}
-      searchPlaceholder="Search the KEV catalogue…"
+      searchPlaceholder="Search vendor, product, or flaw ID in CISA attack list…"
       initialSort={{ key: 'dateAdded', dir: 'desc' }}
       onRowClick={(r) => onSelect?.(r.id)}
       selectedKey={selectedId}

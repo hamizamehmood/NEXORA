@@ -7,6 +7,9 @@ import ScrollToTop from './components/ScrollToTop.jsx';
 import { Loader } from './components/Feedback.jsx';
 import HomePage from './pages/public/HomePage.jsx';
 import DivisionsPage from './pages/public/DivisionsPage.jsx';
+import CyberPage from './pages/public/CyberPage.jsx';
+import SpacePage from './pages/public/SpacePage.jsx';
+import OceanPage from './pages/public/OceanPage.jsx';
 import SourcesPage from './pages/public/SourcesPage.jsx';
 import CoveragePage from './pages/public/CoveragePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
@@ -30,6 +33,9 @@ export default function App() {
         <Routes>
           <Route element={<PublicLayout />}>
             <Route index element={<HomePage />} />
+            <Route path="cyber" element={<CyberPage />} />
+            <Route path="space" element={<SpacePage />} />
+            <Route path="ocean" element={<OceanPage />} />
             <Route path="divisions" element={<DivisionsPage />} />
             <Route path="coverage" element={<CoveragePage />} />
             <Route path="sources" element={<SourcesPage />} />

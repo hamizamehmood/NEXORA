@@ -130,9 +130,14 @@ export default function SettingsPage() {
           </button>
         </Panel>
 
-        <Panel title="Cyber division" icon={ShieldAlert}>
+        <Panel
+          title="Cyber data window"
+          icon={ShieldAlert}
+          live={false}
+          explain="Choose how many days of recent NIST software flaw reports to load and analyse."
+        >
           <div className="setting">
-            <span className="setting__label">NVD publication window</span>
+            <span className="setting__label">Days of new flaw reports</span>
             <SegmentedControl
               label="NVD window"
               value={preferences.nvdWindowDays}

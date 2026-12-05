@@ -6,27 +6,35 @@ import ThemeToggle from '../components/ThemeToggle.jsx';
 import RefreshStatus from '../components/RefreshStatus.jsx';
 import { usePreferences } from '../hooks/usePreferences.jsx';
 
-const TITLES = {
-  '/dashboard': ['Command Overview', 'Cross-division situational awareness'],
-  '/dashboard/cyber': ['Cyber Intelligence', 'Vulnerabilities, active exploitation and exploit prediction'],
-  '/dashboard/space': ['Space Intelligence', 'Orbital catalogue analytics and live tracking'],
-  '/dashboard/ocean': ['Ocean Intelligence', 'Coastal water levels, tides and marine conditions'],
-  '/dashboard/monitor': ['API Monitor', 'Live health of every upstream data provider'],
-  '/dashboard/settings': ['Settings', 'Theme, refresh cycle and dashboard configuration'],
+const META = {
+  '/dashboard': ['Command Overview', 'Live Cyber, Space & Ocean summary in plain English', 'overview'],
+  '/dashboard/cyber': ['Cyber Intelligence', 'New software flaws, confirmed real attacks & 30-day risk forecast', 'cyber'],
+  '/dashboard/space': ['Space Intelligence', 'Live satellite map, owner countries & orbital altitude', 'space'],
+  '/dashboard/ocean': ['Ocean Intelligence', 'US coastal water heights, storm surge & offshore waves', 'ocean'],
+  '/dashboard/monitor': ['API Health Monitor', 'Real-time proof that every feed is live and responding', 'monitor'],
+  '/dashboard/settings': ['Settings & Data Guide', 'Refresh schedule, theme, data windows & API catalogue', 'settings'],
 };
 
 export default function DashboardLayout() {
   const [navOpen, setNavOpen] = useState(false);
   const { pathname } = useLocation();
-  const [title, subtitle] = TITLES[pathname.replace(/\/$/, '')] || ['Dashboard', ''];
+  const [title, subtitle, tone] = META[pathname.replace(/\/$/, '')] || ['Dashboard', '', 'overview'];
   const { preferences } = usePreferences();
 
   return (
-    <div className={`dash-shell ${preferences.compactTables ? 'compact-tables' : ''}`}>
+    <div
+      className={`dash-shell ${preferences.compactTables ? 'compact-tables' : ''}`}
+      data-dash-tone={tone}
+    >
       <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
       <div className="dash-main">
         <header className="topbar">
-          <button type="button" className="icon-btn topbar__menu" onClick={() => setNavOpen(true)} aria-label="Open navigation">
+          <button
+            type="button"
+            className="icon-btn topbar__menu"
+            onClick={() => setNavOpen(true)}
+            aria-label="Open navigation"
+          >
             <Menu size={20} />
           </button>
           <div className="topbar__title">

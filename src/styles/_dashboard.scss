@@ -255,7 +255,7 @@
 .stat-grid {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
 
   @include down($bp-sm) {
     gap: 0.75rem;

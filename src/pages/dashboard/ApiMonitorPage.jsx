@@ -76,15 +76,20 @@ export default function ApiMonitorPage() {
 
   return (
     <div className="module module--monitor">
-      <div className="module-toolbar">
-        <button type="button" className="btn btn--primary btn--sm" onClick={runAll} disabled={probing != null}>
+      <section className="overview-hero">
+        <div>
+          <span className="eyebrow">Live Data Verification</span>
+          <h2>Proof that every chart in NEXORA is 100% live</h2>
+          <p className="muted">
+            Every request made by your browser to NIST, CISA, FIRST, CelesTrak, NOAA, and Open-Meteo is timed and logged
+            here. Click &ldquo;Run diagnostics&rdquo; during a client meeting to test every official feed live.
+          </p>
+        </div>
+        <button type="button" className="btn btn--primary" onClick={runAll} disabled={probing != null}>
           <Stethoscope size={15} className={probing === 'all' ? 'spin' : ''} />
-          {probing === 'all' ? 'Running diagnostics…' : 'Run diagnostics on all feeds'}
+          {probing === 'all' ? 'Testing all feeds…' : 'Test all live feeds now'}
         </button>
-        <span className="muted small">
-          Every real data request is measured automatically. Diagnostics send one lightweight request per provider.
-        </span>
-      </div>
+      </section>
 
       <div className="stat-grid">
         <StatCard tone="emerald" icon={CircleCheck} label="Operational" value={summary.operational} sub={`of ${summary.total} feeds`} />
@@ -95,7 +100,14 @@ export default function ApiMonitorPage() {
       </div>
 
       <div className="panel-grid">
-        <Panel title="Data provider status" icon={Database} span={3}>
+        <Panel
+          title="Live provider health table"
+          subtitle="Real-time status, response speed, and error log"
+          explain="Green = provider answered normally. Yellow = slow (>4s) or intermittent. Click Test on any row to ping that API right now."
+          icon={Database}
+          span={3}
+          live
+        >
           <div className="data-table">
             <div className="data-table__scroll">
               <table>
@@ -165,7 +177,14 @@ export default function ApiMonitorPage() {
           </div>
         </Panel>
 
-        <Panel title="Response latency timeline" subtitle="Last 60 measured requests per provider" icon={Clock} span={3}>
+        <Panel
+          title="Response speed over time"
+          subtitle="Last 60 measured requests per provider (lower is faster)"
+          explain="Plots exact response latency in milliseconds for each upstream API call during this session."
+          icon={Clock}
+          span={3}
+          live
+        >
           {latencyChart.length ? (
             <LineChart datasets={latencyChart} options={chartOptions} height={300} label="API latency timeline" />
           ) : (

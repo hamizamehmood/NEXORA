@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Bug, Flame, Gauge, Globe2, ScanSearch, ShieldAlert, Skull, TrendingUp } from 'lucide-react';
 import Panel from '../../components/Panel.jsx';
 import StatCard from '../../components/StatCard.jsx';
@@ -11,6 +11,8 @@ import { useEpssScores, useKev, useRecentCves, useTopEpss } from './useCyberData
 import CveFeed from './CveFeed.jsx';
 import KevTable from './KevTable.jsx';
 import CveInspector from './CveInspector.jsx';
+import DivisionBrief from '../../components/DivisionBrief.jsx';
+import { DIVISION_BRIEF } from '../../config/divisionCopy.js';
 
 const MONTH_LABEL = (key) =>
   new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
@@ -20,6 +22,14 @@ export default function CyberDashboard() {
   const kev = useKev();
   const topEpss = useTopEpss(25);
   const [selected, setSelected] = useState(null);
+
+  useEffect(() => {
+    if (selected) return;
+    const list = cves.data?.cves || [];
+    if (!list.length) return;
+    const firstInteresting = list.find((c) => c.inKev || c.severity === 'CRITICAL') || list[0];
+    if (firstInteresting?.id) setSelected(firstInteresting.id);
+  }, [cves.data, selected]);
 
   const latestKev = useMemo(() => kev.data?.catalog.vulnerabilities.slice(0, 120) || [], [kev.data]);
   const scoreIds = useMemo(
@@ -83,10 +93,10 @@ export default function CyberDashboard() {
 
   const epssColumns = useMemo(
     () => [
-      { key: 'id', header: 'CVE', render: (r) => <span className="cve-id">{r.id}</span> },
+      { key: 'id', header: 'Flaw ID', render: (r) => <span className="cve-id">{r.id}</span> },
       {
         key: 'epss',
-        header: 'Probability',
+        header: '30-Day Attack %',
         align: 'right',
         render: (r) => (
           <span className="meter">
@@ -97,9 +107,9 @@ export default function CyberDashboard() {
       },
       {
         key: 'kev',
-        header: 'KEV',
+        header: 'Active Attack?',
         sortValue: (r) => (kevIndex.has(r.id) ? 1 : 0),
-        render: (r) => (kevIndex.has(r.id) ? <span className="tag tag--danger">Listed</span> : <span className="muted">—</span>),
+        render: (r) => (kevIndex.has(r.id) ? <span className="tag tag--danger">Yes (CISA)</span> : <span className="muted">Not yet</span>),
       },
     ],
     [kevIndex],
@@ -107,48 +117,49 @@ export default function CyberDashboard() {
 
   return (
     <div className="module module--cyber">
+      <DivisionBrief brief={DIVISION_BRIEF.cyber} />
       <div className="stat-grid">
         <StatCard
           tone="cyber"
           icon={Bug}
-          label={`CVEs published · ${cves.data?.days ?? '–'} days`}
+          label={`New Flaws (${cves.data?.days ?? 7}d)`}
           value={formatNumber(cves.data?.total)}
-          sub="NIST NVD publication window"
+          sub="Newly published NIST reports"
           loading={cves.loading}
         />
         <StatCard
           tone="rose"
           icon={ShieldAlert}
-          label="Critical in latest sample"
+          label="Critical Flaws"
           value={formatNumber(critical)}
-          sub={sampleSize ? `${formatPercent(critical / sampleSize)} of newest ${sampleSize}` : 'Awaiting NVD'}
+          sub={sampleSize ? `${formatPercent(critical / sampleSize)} of last ${sampleSize} reports` : 'Waiting for NIST'}
           loading={cves.loading}
         />
         <StatCard
           tone="amber"
           icon={Flame}
-          label="Known exploited (KEV)"
+          label="Active Attacks"
           value={formatNumber(k?.total)}
-          sub={k ? `+${k.added30d} in last 30 days` : 'Awaiting CISA'}
+          sub={k ? `CISA KEV · +${k.added30d} in last 30d` : 'Waiting for CISA'}
           loading={kev.loading}
         />
         <StatCard
           tone="violet"
           icon={Skull}
-          label="Ransomware-linked"
+          label="Ransomware"
           value={formatNumber(k?.ransomware)}
-          sub={k ? `${formatPercent(k.ransomware / k.total)} of catalogue` : ''}
+          sub={k ? `${formatPercent(k.ransomware / k.total)} of CISA attack list` : ''}
           loading={kev.loading}
         />
         <StatCard
           tone="cyan"
           icon={TrendingUp}
-          label="Highest EPSS today"
+          label="Top 30d Risk"
           value={topEpss.data ? formatPercent(topEpss.data.items[0]?.epss, 2) : '—'}
           sub={
             topEpss.data
-              ? `${formatNumber(topEpss.data.highRiskCount)} of ${formatCompact(topEpss.data.total)} CVEs above ${formatPercent(topEpss.data.highRiskThreshold, 0)}`
-              : ''
+              ? `${formatNumber(topEpss.data.highRiskCount)} flaws above ${formatPercent(topEpss.data.highRiskThreshold, 0)} odds`
+              : 'FIRST EPSS forecast'
           }
           loading={topEpss.loading}
         />
@@ -156,8 +167,9 @@ export default function CyberDashboard() {
 
       <div className="panel-grid">
         <Panel
-          title="Severity distribution"
-          subtitle={sampleSize ? `Newest ${sampleSize} CVEs · avg CVSS ${s?.averageScore?.toFixed(1) ?? '—'}` : ''}
+          title="How dangerous are the newest flaws?"
+          subtitle={sampleSize ? `Last ${sampleSize} reports · average score ${s?.averageScore?.toFixed(1) ?? '—'} / 10` : ''}
+          explain="Each colour is a severity band from NIST’s 0–10 score. A tall Critical slice means a lot of very serious issues landed recently."
           icon={Gauge}
           resource={cves}
           sources={['nvd']}
@@ -172,13 +184,22 @@ export default function CyberDashboard() {
           )}
         </Panel>
 
-        <Panel title="KEV additions per month" subtitle="Last 12 months" icon={Flame} resource={kev} sources={['kev']} span={2}>
+        <Panel
+          title="New entries on CISA’s attack list"
+          subtitle="Monthly count · last 12 months"
+          explain="Spikes mean CISA added many flaws that are already being exploited. Patch those months first when planning work."
+          icon={Flame}
+          resource={kev}
+          sources={['kev']}
+          span={2}
+        >
           {() => <BarChart labels={monthly.labels} datasets={monthly.datasets} height={240} label="KEV monthly additions" />}
         </Panel>
 
         <Panel
-          title="Exploited vendors by country"
-          subtitle="Headquarters of the vendor named in KEV additions over the last 12 months"
+          title="Which countries ship attacked products?"
+          subtitle="Vendor HQ for CISA-listed flaws · last 12 months (not victim geography)"
+          explain="If Microsoft or Cisco appears, that is where the company is headquartered — not where the hack happened."
           icon={Globe2}
           resource={kev}
           sources={['kev']}
@@ -193,7 +214,14 @@ export default function CyberDashboard() {
           }
         </Panel>
 
-        <Panel title="Exploited vendors by region" subtitle="Same 12-month KEV window" icon={Globe2} resource={kev} sources={['kev']}>
+        <Panel
+          title="Same data · by world region"
+          subtitle="Grouped continents for the chart above"
+          explain="Helps executives see concentration (for example North America vs Asia) without reading every country bar."
+          icon={Globe2}
+          resource={kev}
+          sources={['kev']}
+        >
           {() =>
             regionChart ? (
               <DoughnutChart labels={regionChart.labels} values={regionChart.values} label="KEV vendors by region" />
@@ -204,8 +232,9 @@ export default function CyberDashboard() {
         </Panel>
 
         <Panel
-          title="Latest published vulnerabilities"
-          subtitle="Click a row to inspect NVD detail and EPSS trend"
+          title="Newest flaw feed"
+          subtitle="Click a row for full detail, attack odds, and CISA status"
+          explain="This table is your ‘inbox’ of new issues. Search by vendor name or keyword to find what affects your stack."
           icon={Bug}
           resource={cves}
           sources={['nvd', 'epss']}
@@ -214,13 +243,21 @@ export default function CyberDashboard() {
           {(data) => <CveFeed cves={data.cves} epss={epss.data} onSelect={setSelected} selectedId={selected} />}
         </Panel>
 
-        <Panel title="CVE inspector" subtitle="NVD + EPSS + KEV correlation" icon={ScanSearch} sources={['nvd', 'epss']} className="panel--sticky">
+        <Panel
+          title="Single-flaw deep dive"
+          subtitle="NIST description + attack odds + CISA listing"
+          explain="Paste any flaw ID here during a meeting to show the client exactly what the public record says."
+          icon={ScanSearch}
+          sources={['nvd', 'epss']}
+          className="panel--sticky"
+        >
           <CveInspector cveId={selected} onChange={setSelected} kevIndex={kevIndex} />
         </Panel>
 
         <Panel
-          title="Known exploited vulnerabilities"
-          subtitle={kev.data ? `Catalogue v${kev.data.catalog.catalogVersion} · released ${formatDate(kev.data.catalog.dateReleased)}` : ''}
+          title="Full CISA attack catalogue"
+          subtitle={kev.data ? `Version ${kev.data.catalog.catalogVersion} · updated ${formatDate(kev.data.catalog.dateReleased)}` : ''}
+          explain="Every row is a flaw CISA says is actively exploited. Mandatory for US federal agencies; smart prioritisation for everyone else."
           icon={Flame}
           resource={kev}
           sources={['kev', 'epss']}
@@ -231,11 +268,25 @@ export default function CyberDashboard() {
           )}
         </Panel>
 
-        <Panel title="Most exploited vendors" subtitle="KEV additions, last 12 months" icon={ShieldAlert} resource={kev} sources={['kev']}>
+        <Panel
+          title="Vendors hit most often"
+          subtitle="Whose products appear on the CISA list · 12 months"
+          explain="A tall bar means many separate flaws from that vendor were exploited — worth extra vendor risk conversations."
+          icon={ShieldAlert}
+          resource={kev}
+          sources={['kev']}
+        >
           {() => <BarChart horizontal labels={vendors.labels} datasets={vendors.datasets} height={300} label="Top KEV vendors" />}
         </Panel>
 
-        <Panel title="Top weaknesses" subtitle="CWE frequency in newest CVEs" icon={Bug} resource={cves} sources={['nvd']}>
+        <Panel
+          title="Common mistake types"
+          subtitle="Weakness categories in the newest NIST batch"
+          explain="CWE codes describe the kind of bug (for example cross-site scripting). Shows what classes of fixes you need training for."
+          icon={Bug}
+          resource={cves}
+          sources={['nvd']}
+        >
           {() =>
             cweChart.labels.length ? (
               <BarChart horizontal labels={cweChart.labels} datasets={cweChart.datasets} height={300} label="Top CWE" />
@@ -245,7 +296,14 @@ export default function CyberDashboard() {
           }
         </Panel>
 
-        <Panel title="Highest exploit probability" subtitle={topEpss.data ? `FIRST EPSS, next 30 days · scored ${topEpss.data.scoreDate}` : 'FIRST EPSS, next 30 days'} icon={TrendingUp} resource={topEpss} sources={['epss']}>
+        <Panel
+          title="Highest chance of attack (30 days)"
+          subtitle={topEpss.data ? `FIRST EPSS model · scored ${topEpss.data.scoreDate}` : 'FIRST EPSS model'}
+          explain="Sorted by predicted likelihood of exploitation. High numbers are not guaranteed attacks — they are where to focus limited patch windows."
+          icon={TrendingUp}
+          resource={topEpss}
+          sources={['epss']}
+        >
           {(data) => (
             <DataTable
               columns={epssColumns}

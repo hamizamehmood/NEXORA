@@ -6,8 +6,6 @@ import ThemeToggle from './ThemeToggle.jsx';
 
 const LINKS = [
   { to: '/', label: 'Home', end: true },
-  { to: '/divisions', label: 'Divisions' },
-  { to: '/coverage', label: 'Coverage' },
   { to: '/sources', label: 'Data Sources' },
 ];
 

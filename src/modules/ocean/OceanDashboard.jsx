@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Anchor, ArrowDownToLine, ArrowUpToLine, ExternalLink, Globe2, MapPin, Thermometer, Waves, Wind } from 'lucide-react';
 import Panel from '../../components/Panel.jsx';
 import StatCard from '../../components/StatCard.jsx';
+import DivisionBrief from '../../components/DivisionBrief.jsx';
+import { DIVISION_BRIEF } from '../../config/divisionCopy.js';
 import { Loader } from '../../components/Feedback.jsx';
 import { BarChart, DoughnutChart } from '../../charts/charts.jsx';
 import { PALETTE } from '../../charts/chartTheme.js';
@@ -33,11 +35,13 @@ export default function OceanDashboard() {
   const conditions = useStationConditions(station);
   const marine = useMarine(station?.lat, station?.lng);
   const coasts = useMemo(() => countByCoast(stations.data || []), [stations.data]);
+
   const visibleStations = useMemo(() => {
     const list = stations.data || [];
     if (coastId === 'all') return list;
     return list.filter((item) => stationCoast(item).id === coastId);
   }, [stations.data, coastId]);
+
   const stateChart = useMemo(() => {
     const counts = new Map();
     for (const item of visibleStations) {
@@ -47,7 +51,7 @@ export default function OceanDashboard() {
     const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
     return {
       labels: top.map(([name]) => name),
-      datasets: [{ label: 'Stations', data: top.map(([, n]) => n), color: PALETTE.cyan }],
+      datasets: [{ label: 'Active gauges', data: top.map(([, n]) => n), color: PALETTE.cyan }],
     };
   }, [visibleStations]);
 
@@ -55,7 +59,7 @@ export default function OceanDashboard() {
   const m = marine.data;
   const nextTide = c?.extremes?.[0];
   const seaTemp = c?.waterTemp?.v ?? m?.current?.sea_surface_temperature ?? null;
-  const seaTempSource = c?.waterTemp ? 'NOAA station sensor' : m?.current?.sea_surface_temperature != null ? 'Open-Meteo marine model' : '';
+  const seaTempSource = c?.waterTemp ? 'NOAA pier sensor' : m?.current?.sea_surface_temperature != null ? 'Open-Meteo marine model' : '';
 
   const trend = useMemo(() => {
     const obs = c?.observed;
@@ -74,14 +78,25 @@ export default function OceanDashboard() {
     return Math.abs(nearest.t.getTime() - t) <= 1800000 ? c.waterLevel.v - nearest.v : null;
   }, [c]);
 
+  const surgeSummary =
+    residual == null
+      ? '—'
+      : Math.abs(residual) < 0.04
+        ? `${residual >= 0 ? '+' : ''}${formatNumber(residual, 2)} m (matches normal tide)`
+        : residual > 0
+          ? `+${formatNumber(residual, 2)} m higher than predicted`
+          : `${formatNumber(residual, 2)} m lower than predicted`;
+
   return (
     <div className="module module--ocean">
+      <DivisionBrief brief={DIVISION_BRIEF.ocean} />
+
       <div className="module-toolbar">
         {stations.data ? (
           <>
             <label className="select-field">
               <Globe2 size={15} />
-              <span>Coast</span>
+              <span>Coastline</span>
               <select
                 value={coastId}
                 aria-label="Coastal region"
@@ -95,7 +110,7 @@ export default function OceanDashboard() {
                   }
                 }}
               >
-                <option value="all">All coasts ({stations.data.length})</option>
+                <option value="all">All US coasts ({stations.data.length})</option>
                 {coasts.map((coast) => (
                   <option key={coast.id} value={coast.id}>
                     {coast.name} ({coast.count})
@@ -126,69 +141,58 @@ export default function OceanDashboard() {
         <StatCard
           tone="ocean"
           icon={Waves}
-          label="Water level"
+          label="Water height right now"
           value={c?.waterLevel ? `${formatNumber(c.waterLevel.v, 2)} m` : '—'}
-          sub={c?.waterLevel ? `${trend || ''} · ${c.datum} · ${timeAgo(c.waterLevel.t)}` : 'No current observation'}
+          sub={
+            c?.waterLevel
+              ? `${trend ? `${trend[0].toUpperCase()}${trend.slice(1)}` : 'Measured'} · ${timeAgo(c.waterLevel.t)}`
+              : 'No current observation'
+          }
           loading={conditions.loading || stations.loading}
         />
         <StatCard
           tone="violet"
           icon={nextTide?.type === 'Low' ? ArrowDownToLine : ArrowUpToLine}
-          label="Next tide"
+          label="Next high / low tide"
           value={nextTide ? `${nextTide.type} ${formatNumber(nextTide.v, 2)} m` : '—'}
-          sub={nextTide ? `${formatTime(nextTide.t)} (${timeAgo(nextTide.t)})` : 'No predictions for this station'}
+          sub={nextTide ? `At ${formatTime(nextTide.t)} (${timeAgo(nextTide.t)})` : 'No harmonic predictions'}
           loading={conditions.loading || stations.loading}
         />
         <StatCard
           tone="amber"
           icon={Thermometer}
-          label="Sea temperature"
+          label="Water temperature"
           value={seaTemp != null ? `${formatNumber(seaTemp, 1)} °C` : '—'}
-          sub={seaTempSource}
+          sub={seaTempSource || 'Sensor unavailable'}
           loading={conditions.loading || stations.loading}
         />
         <StatCard
           tone="cyan"
           icon={Wind}
-          label="Wind"
+          label="Coastal wind"
           value={c?.wind ? `${formatNumber(c.wind.speed, 1)} m/s` : '—'}
-          sub={c?.wind ? `${c.wind.cardinal || compassPoint(c.wind.direction)} · gust ${formatNumber(c.wind.gust, 1)} m/s` : 'No anemometer data'}
+          sub={c?.wind ? `From ${c.wind.cardinal || compassPoint(c.wind.direction)} · gusts ${formatNumber(c.wind.gust, 1)} m/s` : 'No wind sensor at pier'}
           loading={conditions.loading || stations.loading}
         />
         <StatCard
           tone="emerald"
           icon={Anchor}
-          label="Significant wave height"
+          label="Offshore wave height"
           value={m?.current?.wave_height != null ? `${formatNumber(m.current.wave_height, 2)} m` : '—'}
           sub={
             m?.current?.wave_height != null
-              ? `${formatNumber(m.current.wave_period, 1)} s from ${compassPoint(m.current.wave_direction)}`
-              : 'Outside marine model coverage'
+              ? `${formatNumber(m.current.wave_period, 1)} s wave gap · from ${compassPoint(m.current.wave_direction)}`
+              : 'Inland / outside marine grid'
           }
           loading={marine.loading || stations.loading}
         />
       </div>
 
       <div className="panel-grid">
-        <Panel title="Gauge network by coast" subtitle="NOAA water-level stations" icon={Globe2} resource={stations} sources={['noaaMeta']}>
-          {(data) => {
-            const rows = countByCoast(data);
-            return <DoughnutChart labels={rows.map((c) => c.name)} values={rows.map((c) => c.count)} label="Stations by coast" />;
-          }}
-        </Panel>
         <Panel
-          title="Stations by state"
-          subtitle={coastId === 'all' ? 'Top 12 states in the full network' : 'States inside the selected coast'}
-          icon={MapPin}
-          resource={stations}
-          sources={['noaaMeta']}
-          span={2}
-        >
-          {() => <BarChart labels={stateChart.labels} datasets={stateChart.datasets} height={260} label="Stations by state" />}
-        </Panel>
-        <Panel
-          title="Water level vs tide prediction"
-          subtitle="Past 48 hours observed · 24 hours predicted ahead"
+          title="Real water height vs predicted tide"
+          subtitle="Past 48 hours measured · next 24 hours forecast"
+          explain="Solid line = real water height at the pier. Dashed line = normal tide expected from astronomy. Any jump upward signals storm surge."
           icon={Waves}
           resource={conditions}
           sources={['noaaTides']}
@@ -197,7 +201,14 @@ export default function OceanDashboard() {
           {(data) => <TideChart observed={data.observed} predicted={data.predicted} datum={data.datum} />}
         </Panel>
 
-        <Panel title="Tide schedule" subtitle="Upcoming highs and lows (48 h)" icon={ArrowUpToLine} resource={conditions} sources={['noaaTides']}>
+        <Panel
+          title="Upcoming tide schedule"
+          subtitle="Next 48 hours of high & low peaks"
+          explain="Exact times and water heights for the next high and low tides at the selected harbour."
+          icon={ArrowUpToLine}
+          resource={conditions}
+          sources={['noaaTides']}
+        >
           {(data) =>
             data.extremes.length ? (
               <ul className="tide-list">
@@ -218,23 +229,30 @@ export default function OceanDashboard() {
           }
         </Panel>
 
-        <Panel title="Station readings" subtitle="Latest sensor values" icon={Thermometer} resource={conditions} sources={['noaaTides', 'noaaMeta']}>
+        <Panel
+          title="Live pier & surge readings"
+          subtitle="Direct sensor values & storm-surge check"
+          explain="Combines physical NOAA pier sensors with Open-Meteo marine current and swell measurements."
+          icon={Thermometer}
+          resource={conditions}
+          sources={['noaaTides', 'noaaMeta']}
+        >
           {(data) => (
             <>
               <dl className="kv-grid">
                 <div>
-                  <dt>Station</dt>
+                  <dt>Selected pier</dt>
                   <dd>
-                    {data.station.name} ({data.station.id})
+                    {data.station.name} (#{data.station.id})
                   </dd>
                 </div>
                 <div>
-                  <dt>Datum</dt>
-                  <dd>{data.datum}</dd>
+                  <dt>Storm surge vs tide</dt>
+                  <dd>{surgeSummary}</dd>
                 </div>
                 <div>
-                  <dt>Storm surge / residual</dt>
-                  <dd>{residual != null ? `${residual >= 0 ? '+' : ''}${formatNumber(residual, 3)} m` : '—'}</dd>
+                  <dt>Height baseline</dt>
+                  <dd>{data.datum} (avg low tide)</dd>
                 </div>
                 <div>
                   <dt>Water temperature</dt>
@@ -245,11 +263,11 @@ export default function OceanDashboard() {
                   <dd>{data.airTemp ? `${formatNumber(data.airTemp.v, 1)} °C` : '—'}</dd>
                 </div>
                 <div>
-                  <dt>Barometric pressure</dt>
+                  <dt>Air pressure</dt>
                   <dd>{data.pressure ? `${formatNumber(data.pressure.v, 1)} mb` : '—'}</dd>
                 </div>
                 <div>
-                  <dt>Current (model)</dt>
+                  <dt>Ocean current</dt>
                   <dd>
                     {m?.current?.ocean_current_velocity != null
                       ? `${formatNumber(m.current.ocean_current_velocity, 1)} km/h ${compassPoint(m.current.ocean_current_direction)}`
@@ -257,7 +275,7 @@ export default function OceanDashboard() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Swell (model)</dt>
+                  <dt>Offshore swell</dt>
                   <dd>{m?.current?.swell_wave_height != null ? `${formatNumber(m.current.swell_wave_height, 2)} m` : '—'}</dd>
                 </div>
               </dl>
@@ -267,21 +285,48 @@ export default function OceanDashboard() {
                 target="_blank"
                 rel="noreferrer"
               >
-                NOAA station page <ExternalLink size={12} />
+                Open official NOAA station page <ExternalLink size={12} />
               </a>
             </>
           )}
         </Panel>
 
         <Panel
-          title="Marine forecast"
-          subtitle={m ? `Model grid ${m.gridLat.toFixed(2)}°, ${m.gridLon.toFixed(2)}° · 24 h back, 72 h ahead` : ''}
+          title="Offshore wave & swell forecast (72 h)"
+          subtitle={m ? `Open-Meteo grid ${m.gridLat.toFixed(2)}°, ${m.gridLon.toFixed(2)}° · 24h past, 72h ahead` : 'Marine wave model'}
+          explain="Tracks offshore wave height and swell size over the next three days so coastal operators can plan ahead."
           icon={Anchor}
           resource={marine}
           sources={['openMeteoMarine']}
           span={2}
         >
           {(data) => <MarineChart hourly={data.hourly} />}
+        </Panel>
+
+        <Panel
+          title="Active NOAA gauges by coast"
+          subtitle="Full US coastal sensor network"
+          explain="Shows how NOAA’s 300+ live coastal stations are distributed across US coastlines."
+          icon={Globe2}
+          resource={stations}
+          sources={['noaaMeta']}
+        >
+          {(data) => {
+            const rows = countByCoast(data);
+            return <DoughnutChart labels={rows.map((c) => c.name)} values={rows.map((c) => c.count)} label="Gauges by coast" />;
+          }}
+        </Panel>
+
+        <Panel
+          title="Gauges by state"
+          subtitle={coastId === 'all' ? 'Top 12 states nationwide' : 'States inside your selected coastline'}
+          explain="Counts how many physical NOAA water-level stations are active per state."
+          icon={MapPin}
+          resource={stations}
+          sources={['noaaMeta']}
+          span={2}
+        >
+          {() => <BarChart labels={stateChart.labels} datasets={stateChart.datasets} height={260} label="Gauges by state" />}
         </Panel>
       </div>
     </div>

@@ -3,6 +3,8 @@ import { Globe2, Layers, MoveVertical, Orbit, Rocket, Satellite, Timer } from 'l
 import Panel from '../../components/Panel.jsx';
 import StatCard from '../../components/StatCard.jsx';
 import DataTable from '../../components/DataTable.jsx';
+import DivisionBrief from '../../components/DivisionBrief.jsx';
+import { DIVISION_BRIEF } from '../../config/divisionCopy.js';
 import { BarChart, DoughnutChart, ScatterChart } from '../../charts/charts.jsx';
 import { PALETTE, SERIES_COLORS } from '../../charts/chartTheme.js';
 import { SATELLITE_GROUPS } from '../../services/api/celestrak.js';
@@ -75,11 +77,11 @@ export default function SpaceDashboard() {
       animation: false,
       plugins: {
         legend: { display: true, position: 'bottom' },
-        tooltip: { callbacks: { label: (c) => `${c.raw.name}: ${c.raw.x.toFixed(1)}°, ${formatNumber(c.raw.y, 0)} km` } },
+        tooltip: { callbacks: { label: (c) => `${c.raw.name}: ${c.raw.x.toFixed(1)}° tilt, ${formatNumber(c.raw.y, 0)} km high` } },
       },
       scales: {
-        x: { title: { display: true, text: 'Inclination (°)' }, min: 0, max: 180 },
-        y: { type: 'logarithmic', title: { display: true, text: 'Mean altitude (km, log)' } },
+        x: { title: { display: true, text: 'Orbit tilt from Equator (°)' }, min: 0, max: 180 },
+        y: { type: 'logarithmic', title: { display: true, text: 'Average height above Earth (km, log)' } },
       },
     }),
     [],
@@ -87,21 +89,20 @@ export default function SpaceDashboard() {
 
   const columns = useMemo(
     () => [
-      { key: 'name', header: 'Object', render: (r) => <strong>{r.name}</strong> },
-      { key: 'owner', header: 'Owner', render: (r) => r.owner || '—' },
-      { key: 'region', header: 'Region', render: (r) => r.region || '—' },
-      { key: 'id', header: 'NORAD', width: 80, render: (r) => <span className="mono">{r.id}</span> },
-      { key: 'intlDesignator', header: 'Intl. ID', width: 100, render: (r) => <span className="mono muted">{r.intlDesignator}</span> },
+      { key: 'name', header: 'Spacecraft', render: (r) => <strong>{r.name}</strong> },
+      { key: 'owner', header: 'Owner country', render: (r) => r.owner || '—' },
+      { key: 'region', header: 'World region', render: (r) => r.region || '—' },
+      { key: 'id', header: 'NORAD ID', width: 88, render: (r) => <span className="mono">{r.id}</span> },
       {
         key: 'orbitClass',
-        header: 'Orbit',
-        width: 80,
+        header: 'Orbit zone',
+        width: 90,
         sortValue: (r) => r.orbit.orbitClass,
         render: (r) => <span className={`tag tag--orbit-${r.orbit.orbitClass.toLowerCase()}`}>{r.orbit.orbitClass}</span>,
       },
       {
         key: 'perigee',
-        header: 'Perigee / Apogee',
+        header: 'Low / High altitude',
         align: 'right',
         sortValue: (r) => r.orbit.perigee,
         render: (r) => (
@@ -112,24 +113,24 @@ export default function SpaceDashboard() {
       },
       {
         key: 'inclination',
-        header: 'Incl.',
+        header: 'Tilt',
         align: 'right',
-        width: 70,
+        width: 72,
         sortValue: (r) => r.orbit.inclination,
         render: (r) => <span className="mono">{r.orbit.inclination.toFixed(1)}°</span>,
       },
       {
         key: 'period',
-        header: 'Period',
+        header: 'One lap',
         align: 'right',
         width: 90,
         sortValue: (r) => r.orbit.period,
-        render: (r) => <span className="mono">{formatNumber(r.orbit.period, 1)} m</span>,
+        render: (r) => <span className="mono">{formatNumber(r.orbit.period, 1)} min</span>,
       },
       {
         key: 'EPOCH',
-        header: 'Epoch',
-        width: 100,
+        header: 'Orbit data age',
+        width: 112,
         render: (r) => <span className="muted nowrap">{timeAgo(parseUtc(r.EPOCH))}</span>,
       },
     ],
@@ -153,10 +154,12 @@ export default function SpaceDashboard() {
 
   return (
     <div className="module module--space">
+      <DivisionBrief brief={DIVISION_BRIEF.space} />
+
       <div className="module-toolbar">
         <label className="select-field">
           <Layers size={15} />
-          <span>Catalogue group</span>
+          <span>Satellite catalogue</span>
           <select value={group} onChange={(e) => setPreference('satelliteGroup', e.target.value)}>
             {SATELLITE_GROUPS.map((g) => (
               <option key={g.id} value={g.id}>
@@ -166,33 +169,41 @@ export default function SpaceDashboard() {
           </select>
         </label>
         <span className="muted small">
-          CelesTrak refreshes element sets every ~2 hours; NEXORA re-downloads at most once per 2 hours per group.
+          Pick any group above (Space Stations, Weather, GPS, Recent Launches, Starlink). Positions update live every {large ? 10 : 3}s in your browser.
         </span>
       </div>
 
       <div className="stat-grid">
-        <StatCard tone="space" icon={Satellite} label="Tracked objects" value={formatNumber(sum?.count)} sub={groupLabel} loading={sats.loading} />
+        <StatCard
+          tone="space"
+          icon={Satellite}
+          label="Tracked objects"
+          value={formatNumber(sum?.count)}
+          sub={`Active in "${groupLabel}"`}
+          loading={sats.loading}
+        />
         <StatCard
           tone="cyan"
           icon={Orbit}
-          label="Low Earth orbit"
+          label="Low Earth Orbit (LEO)"
           value={formatNumber(sum?.classes.LEO)}
-          sub={sum ? `${Math.round((sum.classes.LEO / Math.max(1, sum.count)) * 100)}% of group` : ''}
+          sub={sum ? `${Math.round((sum.classes.LEO / Math.max(1, sum.count)) * 100)}% under 2,000 km high` : ''}
           loading={sats.loading}
         />
         <StatCard
           tone="violet"
           icon={MoveVertical}
-          label="Median mean altitude"
+          label="Typical orbit height"
           value={sum?.medianAltitude != null ? `${formatNumber(sum.medianAltitude, 0)} km` : '—'}
+          sub="Median altitude above Earth"
           loading={sats.loading}
         />
         <StatCard
           tone="emerald"
           icon={Rocket}
-          label="Newest launch year"
+          label="Most recent launch year"
           value={sum?.years.length ? sum.years[sum.years.length - 1][0] : '—'}
-          sub={sum?.years.length ? `${sum.years[sum.years.length - 1][1]} objects` : ''}
+          sub={sum?.years.length ? `${sum.years[sum.years.length - 1][1]} objects from that year` : ''}
           loading={sats.loading}
         />
         <StatCard
@@ -200,22 +211,24 @@ export default function SpaceDashboard() {
           icon={Globe2}
           label="Owner countries"
           value={formatNumber(sum?.ownerCount)}
-          sub={sum?.countries?.[0] ? `Most: ${sum.countries[0][0]} (${sum.countries[0][1]})` : 'SATCAT registry'}
+          sub={sum?.countries?.[0] ? `Largest: ${sum.countries[0][0]} (${sum.countries[0][1]})` : 'SATCAT registry'}
           loading={sats.loading}
         />
         <StatCard
           tone="amber"
           icon={Timer}
-          label="Freshest element set"
+          label="Freshest orbit reading"
           value={sum?.newestEpoch ? timeAgo(parseUtc(sum.newestEpoch), now) : '—'}
+          sub="Latest CelesTrak element update"
           loading={sats.loading}
         />
       </div>
 
       <div className="panel-grid">
         <Panel
-          title="Live sub-satellite map"
-          subtitle={`Positions update every ${large ? 10 : 3} s · equirectangular projection`}
+          title="Live world ground-track map"
+          subtitle={`Moves live every ${large ? 10 : 3} seconds · highlighted path = next 95 minutes`}
+          explain="Every dot shows the exact point on Earth directly below a satellite right now. Click any row in the table below to track a different satellite."
           icon={Globe2}
           resource={sats}
           sources={['celestrak']}
@@ -224,17 +237,32 @@ export default function SpaceDashboard() {
           {(data) => <GroundTrack satellites={data.satellites} selected={selected} now={now} />}
         </Panel>
 
-        <Panel title="Live tracker" subtitle="Selected object" icon={Satellite} resource={sats} sources={['celestrak']}>
+        <Panel
+          title="Live spacecraft telemetry"
+          subtitle="Selected satellite details"
+          explain="Live coordinates, height, speed, and registered owner for the highlighted object on the map."
+          icon={Satellite}
+          resource={sats}
+          sources={['celestrak']}
+        >
           {() => <SatelliteTracker satellite={selected} now={now} />}
         </Panel>
 
-        <Panel title="Orbit regimes" icon={Orbit} resource={sats} sources={['celestrak']}>
-          {() => <DoughnutChart labels={classChart.labels} values={classChart.values} label="Orbit class distribution" />}
+        <Panel
+          title="Orbit height zones"
+          subtitle="LEO vs MEO vs GEO breakdown"
+          explain="Shows whether this catalogue operates close to Earth (LEO), in mid-altitude navigation bands (MEO), or fixed over one region (GEO)."
+          icon={Orbit}
+          resource={sats}
+          sources={['celestrak']}
+        >
+          {() => <DoughnutChart labels={classChart.labels} values={classChart.values} label="Orbit height zones" />}
         </Panel>
 
         <Panel
-          title="Objects by owner country"
-          subtitle="CelesTrak SATCAT registry for this group"
+          title="Who owns these satellites? (by country)"
+          subtitle="Official CelesTrak SATCAT owner registry"
+          explain="Counts every spacecraft in this catalogue by the nation or international agency that registered it."
           icon={Globe2}
           resource={sats}
           sources={['celestrak']}
@@ -249,7 +277,14 @@ export default function SpaceDashboard() {
           }
         </Panel>
 
-        <Panel title="Objects by region" subtitle="Owner country grouped into regions" icon={Globe2} resource={sats} sources={['celestrak']}>
+        <Panel
+          title="Ownership by world region"
+          subtitle="Owner countries grouped into continents"
+          explain="Executive roll-up showing which regions operate the most objects in the selected satellite group."
+          icon={Globe2}
+          resource={sats}
+          sources={['celestrak']}
+        >
           {() =>
             regionChart ? (
               <DoughnutChart labels={regionChart.labels} values={regionChart.values} label="Objects by region" />
@@ -259,25 +294,56 @@ export default function SpaceDashboard() {
           }
         </Panel>
 
-        <Panel title="Altitude vs inclination" icon={MoveVertical} resource={sats} sources={['celestrak']} span={2}>
-          {() => <ScatterChart datasets={scatter} options={scatterOptions} height={260} label="Altitude versus inclination" />}
+        <Panel
+          title="Height vs orbit tilt map"
+          subtitle="How high and how steep each orbit is"
+          explain="Each dot is one satellite. Clusters near 98° tilt are sun-synchronous Earth-imaging orbits; dots near 0° tilt sit over the Equator."
+          icon={MoveVertical}
+          resource={sats}
+          sources={['celestrak']}
+          span={2}
+        >
+          {() => <ScatterChart datasets={scatter} options={scatterOptions} height={260} label="Height versus tilt" />}
         </Panel>
 
-        <Panel title="Inclination histogram" icon={Orbit} resource={sats} sources={['celestrak']}>
-          {() => <BarChart labels={inclinationChart.labels} datasets={inclinationChart.datasets} label="Inclination histogram" />}
+        <Panel
+          title="Orbit tilt angles"
+          subtitle="Count by angle relative to the Equator"
+          explain="0° orbits stay over the Equator; 51.6° is the Space Station; ~90°–98° passes over the North and South Poles."
+          icon={Orbit}
+          resource={sats}
+          sources={['celestrak']}
+        >
+          {() => <BarChart labels={inclinationChart.labels} datasets={inclinationChart.datasets} label="Orbit tilt distribution" />}
         </Panel>
 
-        <Panel title="Launch year profile" subtitle="From international designators" icon={Rocket} resource={sats} sources={['celestrak']} span={2}>
+        <Panel
+          title="When were these satellites launched?"
+          subtitle="Launch years across the last 25 years"
+          explain="Shows how old or new the spacecraft in this group are — tall recent bars highlight rapid constellation growth."
+          icon={Rocket}
+          resource={sats}
+          sources={['celestrak']}
+          span={2}
+        >
           {() => <BarChart labels={yearsChart.labels} datasets={yearsChart.datasets} label="Objects by launch year" />}
         </Panel>
 
-        <Panel title="Orbital catalogue" subtitle="Click a row to track it live" icon={Layers} resource={sats} sources={['celestrak']} span={3}>
+        <Panel
+          title="Full live orbital catalogue"
+          subtitle="Click any row to highlight & track it on the world map above"
+          explain="Search by satellite name (like ISS, NOAA, GPS), NORAD ID, owner country, or region."
+          icon={Layers}
+          resource={sats}
+          sources={['celestrak']}
+          span={3}
+        >
           {(data) => (
             <DataTable
               columns={columns}
               rows={data.satellites}
               searchKeys={['name', 'id', 'intlDesignator', 'owner', 'region']}
-              searchPlaceholder="Search by name, NORAD ID, owner or region…"
+              searchPlaceholder="Search by spacecraft name, NORAD ID, owner country or region…"
               onRowClick={(r) => setSelectedId(r.id)}
               selectedKey={selected?.id}
               pageSize={10}

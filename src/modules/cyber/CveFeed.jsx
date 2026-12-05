@@ -27,7 +27,7 @@ export default function CveFeed({ cves, epss, onSelect, selectedId }) {
     () => [
       {
         key: 'id',
-        header: 'CVE',
+        header: 'Flaw ID',
         width: 150,
         render: (r) => (
           <span className="cve-id">
@@ -42,20 +42,20 @@ export default function CveFeed({ cves, epss, onSelect, selectedId }) {
       },
       {
         key: 'score',
-        header: 'Severity',
+        header: 'Danger',
         width: 130,
         render: (r) => <SeverityBadge severity={r.severity} score={r.score} />,
       },
       {
         key: 'epss',
-        header: 'EPSS',
+        header: 'Attack %',
         width: 80,
         align: 'right',
         render: (r) => <span className="mono">{r.epss == null ? '—' : formatPercent(r.epss, 2)}</span>,
       },
       {
         key: 'description',
-        header: 'Summary',
+        header: 'What is wrong',
         sortable: false,
         render: (r) => (
           <div className="cell-summary">
@@ -79,7 +79,7 @@ export default function CveFeed({ cves, epss, onSelect, selectedId }) {
       columns={columns}
       rows={rows}
       searchKeys={['id', 'description', 'vendorText', (r) => r.cwes.join(' ')]}
-      searchPlaceholder="Search CVE, vendor, keyword, CWE…"
+      searchPlaceholder="Search flaw ID, vendor, or keyword…"
       initialSort={{ key: 'published', dir: 'desc' }}
       onRowClick={(r) => onSelect?.(r.id)}
       selectedKey={selectedId}

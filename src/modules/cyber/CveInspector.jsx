@@ -49,7 +49,7 @@ export default function CveInspector({ cveId, onChange, kevIndex }) {
   const series = detail.data?.epss?.series || [];
   const chartLabels = useMemo(() => series.map((p) => p.date.slice(5)), [series]);
   const chartData = useMemo(
-    () => [{ label: 'EPSS probability', data: series.map((p) => p.epss * 100), color: PALETTE.rose }],
+    () => [{ label: '30-day attack chance (%)', data: series.map((p) => p.epss * 100), color: PALETTE.rose }],
     [series],
   );
   const chartOptions = useMemo(
@@ -65,18 +65,18 @@ export default function CveInspector({ cveId, onChange, kevIndex }) {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="CVE-2024-3400"
-            aria-label="CVE identifier"
+            placeholder="Search any ID e.g. CVE-2024-3400"
+            aria-label="Flaw identifier"
           />
         </label>
         <button type="submit" className="btn btn--primary btn--sm">
           Inspect
         </button>
       </form>
-      {invalid && <p className="field-error">Use the format CVE-YYYY-NNNN.</p>}
+      {invalid && <p className="field-error">Use the format CVE-YYYY-NNNN (for example CVE-2024-3400).</p>}
 
-      {!cveId && <EmptyState title="No CVE selected" message="Select a row in any table or search a CVE identifier." />}
-      {cveId && detail.loading && <Loader label={`Querying NVD and EPSS for ${cveId}…`} />}
+      {!cveId && <EmptyState title="Pick any flaw" message="Click any row in the tables or type a CVE ID above to see its plain-English breakdown." />}
+      {cveId && detail.loading && <Loader label={`Fetching official NIST & FIRST details for ${cveId}…`} />}
       {cveId && detail.error && !detail.data && <ErrorNotice error={detail.error} onRetry={detail.reload} />}
 
       {cveId && detail.data && (
@@ -86,7 +86,7 @@ export default function CveInspector({ cveId, onChange, kevIndex }) {
             {detail.data.cve && <SeverityBadge severity={detail.data.cve.severity} score={detail.data.cve.score} />}
             {(kev || detail.data.cve?.inKev) && (
               <span className="tag tag--danger">
-                <Flame size={11} /> Known exploited
+                <Flame size={11} /> Confirmed in real attacks
               </span>
             )}
           </div>
@@ -96,51 +96,53 @@ export default function CveInspector({ cveId, onChange, kevIndex }) {
               <p className="inspector__desc">{detail.data.cve.description}</p>
               <dl className="kv-grid">
                 <div>
-                  <dt>Published</dt>
+                  <dt>Published date</dt>
                   <dd>{formatDate(detail.data.cve.published + 'Z')}</dd>
                 </div>
                 <div>
-                  <dt>NVD status</dt>
-                  <dd>{detail.data.cve.status}</dd>
+                  <dt>30-day attack chance</dt>
+                  <dd className="mono">
+                    {detail.data.epss?.current?.epss != null ? formatPercent(detail.data.epss.current.epss, 2) : '—'}
+                  </dd>
                 </div>
                 <div>
-                  <dt>CVSS</dt>
-                  <dd>{detail.data.cve.cvssVersion ? `v${detail.data.cve.cvssVersion}` : '—'}</dd>
+                  <dt>Danger scale</dt>
+                  <dd>{detail.data.cve.cvssVersion ? `CVSS v${detail.data.cve.cvssVersion}` : '—'}</dd>
                 </div>
                 <div>
-                  <dt>Attack vector</dt>
+                  <dt>How attackers reach it</dt>
                   <dd>{detail.data.cve.attackVector?.toLowerCase() || '—'}</dd>
                 </div>
                 <div>
-                  <dt>Weakness</dt>
+                  <dt>Bug category (CWE)</dt>
                   <dd>{detail.data.cve.cwes.join(', ') || '—'}</dd>
                 </div>
                 <div>
-                  <dt>EPSS percentile</dt>
-                  <dd>{detail.data.epss ? formatPercent(detail.data.epss.current.percentile, 1) : '—'}</dd>
+                  <dt>Risk rank vs all flaws</dt>
+                  <dd>{detail.data.epss ? `Higher than ${formatPercent(detail.data.epss.current.percentile, 1)}` : '—'}</dd>
                 </div>
               </dl>
               {detail.data.cve.vector && <code className="vector">{detail.data.cve.vector}</code>}
             </>
           ) : (
-            <ErrorNotice compact error={detail.data.nvdError || { message: 'CVE not found in NVD.' }} />
+            <ErrorNotice compact error={detail.data.nvdError || { message: 'Flaw ID not found in NIST NVD.' }} />
           )}
 
           {kev && (
             <div className="callout callout--danger">
-              <strong>CISA KEV — added {formatDate(kev.dateAdded + 'T00:00:00Z')}</strong>
+              <strong>CISA Active Attack Alert — added {formatDate(kev.dateAdded + 'T00:00:00Z')}</strong>
               <p>{kev.requiredAction}</p>
-              <small>Federal remediation due {formatDate(kev.dueDate + 'T00:00:00Z')}</small>
+              <small>Recommended patch deadline: {formatDate(kev.dueDate + 'T00:00:00Z')}</small>
             </div>
           )}
 
           {series.length > 1 ? (
             <>
-              <h5 className="inspector__sub">EPSS trend · last {series.length} days</h5>
-              <LineChart labels={chartLabels} datasets={chartData} height={170} options={chartOptions} label="EPSS trend" />
+              <h5 className="inspector__sub">30-day attack likelihood trend ({series.length} days)</h5>
+              <LineChart labels={chartLabels} datasets={chartData} height={170} options={chartOptions} label="Attack chance trend" />
             </>
           ) : (
-            <p className="muted small">No EPSS history published for this CVE yet.</p>
+            <p className="muted small">FIRST EPSS has not published a multi-day trend for this flaw yet.</p>
           )}
 
           <a
@@ -149,7 +151,7 @@ export default function CveInspector({ cveId, onChange, kevIndex }) {
             target="_blank"
             rel="noreferrer"
           >
-            Open full NVD record <ExternalLink size={12} />
+            Read official NIST report <ExternalLink size={12} />
           </a>
         </div>
       )}

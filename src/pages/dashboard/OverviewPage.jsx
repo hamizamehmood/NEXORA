@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Activity, ArrowRight, Flame, Globe2, MapPin, Satellite, ShieldAlert, Waves } from 'lucide-react';
 import Panel from '../../components/Panel.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
+import LiveDot from '../../components/LiveDot.jsx';
 import { BarChart, DoughnutChart, LineChart } from '../../charts/charts.jsx';
 import { PALETTE, SEVERITY_COLORS } from '../../charts/chartTheme.js';
 import { SEVERITY_ORDER } from '../../services/api/nvd.js';
@@ -59,8 +60,10 @@ export default function OverviewPage() {
     if (!k) return null;
     const keys = Object.keys(k.monthly);
     return {
-      labels: keys.map((m) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })),
-      datasets: [{ label: 'KEV additions', data: keys.map((m) => k.monthly[m]), color: PALETTE.rose }],
+      labels: keys.map((m) =>
+        new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
+      ),
+      datasets: [{ label: 'Confirmed exploited flaws', data: keys.map((m) => k.monthly[m]), color: PALETTE.rose }],
     };
   }, [k]);
 
@@ -68,20 +71,25 @@ export default function OverviewPage() {
     <div className="module module--overview">
       <section className="overview-hero">
         <div>
-          <span className="eyebrow">Dashboard</span>
-          <h2>Compare live cyber, space, and ocean readings in one place.</h2>
+          <span className="eyebrow">
+            <LiveDot /> Unified Command Centre
+          </span>
+          <h2>Cyber, Space &amp; Ocean — live in one plain-English view</h2>
           <p className="muted">
-            The website explains the feeds. This page is the working view: filter a coast, inspect a vulnerability, or
-            follow a satellite. Last synchronised {formatTime(refresh.lastRefreshAt)}. Refresh every {refresh.intervalMinutes}{' '}
-            minutes. A red dot marks live data. Magnify opens a larger view.
+            Every box with a red dot pulls live public data directly from official providers. Last synced{' '}
+            <strong>{formatTime(refresh.lastRefreshAt)}</strong> (auto-refreshes every {refresh.intervalMinutes} min).
+            Click the magnify icon on any box to zoom in during a presentation.
           </p>
         </div>
         <Link to="/dashboard/monitor" className="overview-hero__health">
-          <StatusBadge status={summary.overall} label={summary.overall === 'unknown' ? 'Connecting to feeds…' : undefined} />
+          <StatusBadge
+            status={summary.overall}
+            label={summary.overall === 'unknown' ? 'Connecting to feeds…' : undefined}
+          />
           <span>
-            <strong>{summary.operational}</strong>/{summary.checked} contacted feeds operational
+            <strong>{summary.operational}</strong>/{summary.checked || SOURCE_LIST.length} live feeds healthy
           </span>
-          <span className="muted">Avg latency {formatDuration(summary.avgLatency)}</span>
+          <span className="muted">Average speed {formatDuration(summary.avgLatency)}</span>
         </Link>
       </section>
 
@@ -89,43 +97,57 @@ export default function OverviewPage() {
         <article className="division-card division-card--cyber">
           <header>
             <ShieldAlert size={20} />
-            <h3>Cyber</h3>
+            <h3>Cyber · Software Risk</h3>
             <Link to="/dashboard/cyber" aria-label="Open cyber division">
               <ArrowRight size={16} />
             </Link>
           </header>
-          <Metric label={`CVEs · ${cves.data?.days ?? 7} d`} value={formatNumber(cves.data?.total)} loading={cves.loading} />
-          <Metric label="Critical (sample)" value={formatNumber(s?.severity.CRITICAL)} loading={cves.loading} />
-          <Metric label="KEV added · 30 d" value={k ? `+${k.added30d}` : '—'} loading={kev.loading} />
+          <Metric label={`New flaws (${cves.data?.days ?? 7}d)`} value={formatNumber(cves.data?.total)} loading={cves.loading} />
+          <Metric label="Critical danger (batch)" value={formatNumber(s?.severity.CRITICAL)} loading={cves.loading} />
+          <Metric label="Active attacks (+30d)" value={k ? `+${k.added30d} (${formatNumber(k.total)} total)` : '—'} loading={kev.loading} />
         </article>
+
         <article className="division-card division-card--space">
           <header>
             <Satellite size={20} />
-            <h3>Space</h3>
+            <h3>Space · Orbit Watch</h3>
             <Link to="/dashboard/space" aria-label="Open space division">
               <ArrowRight size={16} />
             </Link>
           </header>
-          <Metric label={`${iss?.name || 'ISS'} lat / lon`} value={issPos ? `${issPos.lat.toFixed(1)}°, ${issPos.lon.toFixed(1)}°` : '—'} loading={stations.loading} />
-          <Metric label="Altitude" value={issPos ? `${formatNumber(issPos.altitude, 0)} km` : '—'} loading={stations.loading} />
-          <Metric label="Station-group objects" value={formatNumber(stations.data?.summary.count)} loading={stations.loading} />
+          <Metric
+            label={`${iss?.name || 'ISS'} live position`}
+            value={issPos ? `${issPos.lat.toFixed(1)}°, ${issPos.lon.toFixed(1)}°` : '—'}
+            loading={stations.loading}
+          />
+          <Metric
+            label="Height & speed"
+            value={issPos ? `${formatNumber(issPos.altitude, 0)} km · ${formatNumber(issPos.velocity * 3600, 0)} km/h` : '—'}
+            loading={stations.loading}
+          />
+          <Metric label="Tracked stations" value={formatNumber(stations.data?.summary.count)} loading={stations.loading} />
         </article>
+
         <article className="division-card division-card--ocean">
           <header>
             <Waves size={20} />
-            <h3>Ocean</h3>
+            <h3>Ocean · Coastal Watch</h3>
             <Link to="/dashboard/ocean" aria-label="Open ocean division">
               <ArrowRight size={16} />
             </Link>
           </header>
-          <Metric label={`${station?.name || 'Station'} level`} value={c?.waterLevel ? `${formatNumber(c.waterLevel.v, 2)} m` : '—'} loading={conditions.loading} />
           <Metric
-            label="Next tide"
+            label={`${station?.name?.split(',')[0] || 'Pier'} water height`}
+            value={c?.waterLevel ? `${formatNumber(c.waterLevel.v, 2)} m` : '—'}
+            loading={conditions.loading}
+          />
+          <Metric
+            label="Next high / low tide"
             value={c?.extremes?.[0] ? `${c.extremes[0].type} ${formatTime(c.extremes[0].t)}` : '—'}
             loading={conditions.loading}
           />
           <Metric
-            label="Wave height"
+            label="Offshore wave height"
             value={marine.data?.current?.wave_height != null ? `${formatNumber(marine.data.current.wave_height, 2)} m` : '—'}
             loading={marine.loading}
           />
@@ -133,24 +155,56 @@ export default function OverviewPage() {
       </div>
 
       <div className="panel-grid">
-        <Panel title="CVE severity mix" subtitle="Newest published CVEs" icon={ShieldAlert} resource={cves} sources={['nvd']}>
-          {() => <DoughnutChart labels={sevLabels} values={sevValues} colors={sevColors} height={220} label="Severity" />}
-        </Panel>
-        <Panel title="Active exploitation trend" subtitle="CISA KEV additions per month" icon={Flame} resource={kev} sources={['kev']} span={2}>
-          {() => <LineChart labels={kevTrend.labels} datasets={kevTrend.datasets} height={220} label="KEV trend" />}
+        <Panel
+          title="How severe are the newest flaws?"
+          subtitle="NIST 0–10 danger mix"
+          explain="Splits the latest published software flaws into Critical, High, Medium, and Low danger bands."
+          icon={ShieldAlert}
+          resource={cves}
+          sources={['nvd']}
+        >
+          {() => <DoughnutChart labels={sevLabels} values={sevValues} colors={sevColors} height={220} label="Severity mix" />}
         </Panel>
 
-        <Panel title="Space station tracking" subtitle="Live sub-points and next ISS orbit" icon={Globe2} resource={stations} sources={['celestrak']} span={2}>
+        <Panel
+          title="Confirmed real attacks per month"
+          subtitle="CISA active-attack list · last 12 months"
+          explain="Each month counts how many software flaws CISA verified as actively exploited by hackers in the real world."
+          icon={Flame}
+          resource={kev}
+          sources={['kev']}
+          span={2}
+        >
+          {() => <LineChart labels={kevTrend.labels} datasets={kevTrend.datasets} height={220} label="CISA KEV trend" />}
+        </Panel>
+
+        <Panel
+          title="Live Space Station world map"
+          subtitle="Real-time position & next 95-minute orbit path"
+          explain="Shows where the International Space Station and other orbiting stations are right now, computed live in your browser."
+          icon={Globe2}
+          resource={stations}
+          sources={['celestrak']}
+          span={2}
+        >
           {(data) => <GroundTrack satellites={data.satellites} selected={iss} now={now} />}
         </Panel>
-        <Panel title="Latest exploited CVEs" icon={Flame} resource={kev} sources={['kev']}>
+
+        <Panel
+          title="Newest flaws under active attack"
+          subtitle="Most recent CISA alerts"
+          explain="These specific vendor products were just added to the US government active-exploitation watchlist."
+          icon={Flame}
+          resource={kev}
+          sources={['kev']}
+        >
           {(data) => (
             <ul className="feed-list">
               {data.catalog.vulnerabilities.slice(0, 7).map((v) => (
                 <li key={v.id}>
                   <span className="cve-id">{v.id}</span>
                   <span className="feed-list__text">
-                    {v.vendor} {v.product}
+                    <strong>{v.vendor}</strong> · {v.product}
                   </span>
                   <small className="muted">{formatDate(v.dateAdded + 'T00:00:00Z')}</small>
                 </li>
@@ -159,34 +213,67 @@ export default function OverviewPage() {
           )}
         </Panel>
 
-        <Panel title={`Water level · ${station?.name || ''}`} subtitle="Observed vs predicted" icon={Waves} resource={conditions} sources={['noaaTides']} span={2}>
+        <Panel
+          title={`Water height · ${station?.name || 'NOAA pier'}`}
+          subtitle="Real sensor reading vs predicted tide"
+          explain="Solid line = measured water height. Dashed line = expected tide. When solid rises above dashed, weather is pushing extra water onto the coast."
+          icon={Waves}
+          resource={conditions}
+          sources={['noaaTides']}
+          span={2}
+        >
           {(data) => <TideChart observed={data.observed} predicted={data.predicted} datum={data.datum} />}
         </Panel>
-        <Panel title="KEV vendors by region" subtitle="Headquarters, additions in the last 12 months" icon={Globe2} resource={kev} sources={['kev']}>
+
+        <Panel
+          title="Attacked software by vendor region"
+          subtitle="Vendor HQ · last 12 months"
+          explain="Shows which world regions house the software vendors behind CISA-listed vulnerabilities (vendor HQ, not victim location)."
+          icon={Globe2}
+          resource={kev}
+          sources={['kev']}
+        >
           {(data) => (
             <DoughnutChart
               labels={data.summary.regions.map(([name]) => name)}
               values={data.summary.regions.map(([, n]) => n)}
               height={220}
-              label="KEV vendor regions"
+              label="Vendor regions"
             />
           )}
         </Panel>
-        <Panel title="NOAA gauges by coast" subtitle="Water-level station directory" icon={MapPin} resource={stationList} sources={['noaaMeta']} span={2}>
+
+        <Panel
+          title="NOAA water gauges by US coastline"
+          subtitle="Active live sensor network"
+          explain="Shows how many active NOAA water-level gauges are available along each coastline."
+          icon={MapPin}
+          resource={stationList}
+          sources={['noaaMeta']}
+          span={2}
+        >
           {(data) => {
             const coasts = countByCoast(data);
             return (
               <BarChart
                 horizontal
                 labels={coasts.map((c) => c.name)}
-                datasets={[{ label: 'Stations', data: coasts.map((c) => c.count), color: PALETTE.cyan }]}
+                datasets={[{ label: 'Active gauges', data: coasts.map((c) => c.count), color: PALETTE.cyan }]}
                 height={220}
-                label="Stations by coast"
+                label="Gauges by coast"
               />
             );
           }}
         </Panel>
-        <Panel title="Feed health" icon={Activity} sources={[]}>
+
+        <Panel
+          title="Live API connection health"
+          subtitle="Real-time status of all public feeds"
+          explain="Confirms each upstream government and scientific API is reachable from your browser right now."
+          icon={Activity}
+          sources={[]}
+          live
+        >
           <ul className="health-list">
             {SOURCE_LIST.map((src) => {
               const r = records[src.id];
@@ -200,7 +287,7 @@ export default function OverviewPage() {
             })}
           </ul>
           <Link to="/dashboard/monitor" className="link-inline">
-            Open API monitor <ArrowRight size={12} />
+            Open full API Monitor <ArrowRight size={12} />
           </Link>
         </Panel>
       </div>
