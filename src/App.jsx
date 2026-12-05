@@ -19,6 +19,7 @@ const CyberDashboard = lazy(() => import('./modules/cyber/CyberDashboard.jsx'));
 const SpaceDashboard = lazy(() => import('./modules/space/SpaceDashboard.jsx'));
 const OceanDashboard = lazy(() => import('./modules/ocean/OceanDashboard.jsx'));
 const ApiMonitorPage = lazy(() => import('./pages/dashboard/ApiMonitorPage.jsx'));
+const AssistantPage = lazy(() => import('./pages/dashboard/AssistantPage.jsx'));
 const SettingsPage = lazy(() => import('./pages/dashboard/SettingsPage.jsx'));
 
 function Lazy({ children }) {
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="cyber" element={<Lazy><CyberDashboard /></Lazy>} />
             <Route path="space" element={<Lazy><SpaceDashboard /></Lazy>} />
             <Route path="ocean" element={<Lazy><OceanDashboard /></Lazy>} />
+            <Route path="assistant" element={<Lazy><AssistantPage /></Lazy>} />
             <Route path="monitor" element={<Lazy><ApiMonitorPage /></Lazy>} />
             <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
           </Route>

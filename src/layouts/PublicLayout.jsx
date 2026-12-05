@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar.jsx';
 import DivisionTabNav from '../components/DivisionTabNav.jsx';
 import Footer from '../components/Footer.jsx';
+import FloatingChatbot from '../components/FloatingChatbot.jsx';
 
 function toneFromPath(pathname) {
   if (pathname.startsWith('/cyber')) return 'cyber';
@@ -23,6 +24,7 @@ export default function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
+      <FloatingChatbot />
     </div>
   );
 }

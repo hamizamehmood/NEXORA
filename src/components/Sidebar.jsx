@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Activity, Globe2, LayoutDashboard, Satellite, Settings, ShieldAlert, Waves, X } from 'lucide-react';
+import { Activity, Bot, Globe2, LayoutDashboard, Satellite, Settings, ShieldAlert, Waves, X } from 'lucide-react';
 import Logo from './Logo.jsx';
 import StatusBadge from './StatusBadge.jsx';
 import { useApiHealth } from '../hooks/useApiHealth.js';
@@ -7,7 +7,10 @@ import { useApiHealth } from '../hooks/useApiHealth.js';
 const NAV = [
   {
     group: 'Command',
-    items: [{ to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true }],
+    items: [
+      { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
+      { to: '/dashboard/assistant', label: 'AI Chatbox', icon: Bot },
+    ],
   },
   {
     group: 'Intelligence Divisions',

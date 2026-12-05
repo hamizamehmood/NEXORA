@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Bot, Menu } from 'lucide-react';
 import Sidebar from '../components/Sidebar.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import RefreshStatus from '../components/RefreshStatus.jsx';
@@ -11,6 +11,7 @@ const META = {
   '/dashboard/cyber': ['Cyber Intelligence', 'New software flaws, confirmed real attacks & 30-day risk forecast', 'cyber'],
   '/dashboard/space': ['Space Intelligence', 'Live satellite map, owner countries & orbital altitude', 'space'],
   '/dashboard/ocean': ['Ocean Intelligence', 'US coastal water heights, storm surge & offshore waves', 'ocean'],
+  '/dashboard/assistant': ['NEXORA AI Assistant', '8-model AI intelligence analyst & instant live Excel (.xlsx) reports', 'assistant'],
   '/dashboard/monitor': ['API Health Monitor', 'Real-time proof that every feed is live and responding', 'monitor'],
   '/dashboard/settings': ['Settings & Data Guide', 'Refresh schedule, theme, data windows & API catalogue', 'settings'],
 };
@@ -42,6 +43,11 @@ export default function DashboardLayout() {
             {subtitle && <p>{subtitle}</p>}
           </div>
           <div className="topbar__actions">
+            {tone !== 'assistant' && (
+              <Link to="/dashboard/assistant" className="btn btn--primary btn--sm topbar__ai">
+                <Bot size={15} /> AI Chat
+              </Link>
+            )}
             <RefreshStatus />
             <ThemeToggle />
           </div>
