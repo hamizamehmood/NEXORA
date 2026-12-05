@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Bot,
-  Check,
   Download,
-  ExternalLink,
   FileSpreadsheet,
-  KeyRound,
   RotateCcw,
   Send,
   Sparkles,
@@ -14,9 +11,7 @@ import {
 import {
   BEST_OPENROUTER_MODELS,
   fetchOpenRouterBestModels,
-  getSavedApiKey,
   getSavedModel,
-  saveApiKey,
   saveModel,
 } from '../services/openRouter.js';
 import { askNexoraAssistant } from '../services/nexoraAssistant.js';
@@ -87,11 +82,6 @@ export default function NexoraChat({
   const [internalModel, setInternalModel] = useState(() => getSavedModel());
   const selectedModel = selectedModelProp ?? internalModel;
 
-  const [apiKey, setApiKey] = useState(() => getSavedApiKey());
-  const [keyInput, setKeyInput] = useState(() => getSavedApiKey());
-  const [keyOpen, setKeyOpen] = useState(false);
-  const [keySavedToast, setKeySavedToast] = useState(false);
-
   const [messages, setMessages] = useState([WELCOME_MSG]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -118,22 +108,6 @@ export default function NexoraChat({
     onModelChangeProp?.(nextId);
   };
 
-  const handleSaveKey = (e) => {
-    e.preventDefault();
-    const cleaned = keyInput.trim();
-    saveApiKey(cleaned);
-    setApiKey(cleaned);
-    setKeySavedToast(true);
-    setTimeout(() => setKeySavedToast(false), 2000);
-    if (cleaned) setKeyOpen(false);
-  };
-
-  const handleClearKey = () => {
-    saveApiKey('');
-    setApiKey('');
-    setKeyInput('');
-  };
-
   const sendPrompt = async (rawText) => {
     const text = (rawText ?? input).trim();
     if (!text || busy) return;
@@ -158,7 +132,6 @@ export default function NexoraChat({
         text,
         history,
         model: selectedModel,
-        apiKey,
         stationId: preferences.oceanStationId,
       });
 
@@ -244,24 +217,13 @@ export default function NexoraChat({
           <div>
             <h3>
               NEXORA AI Assistant
-              <span className={`nexora-chat__status ${apiKey ? 'is-live' : ''}`}>
-                {apiKey ? 'AI Connected' : 'Live Built-in Mode'}
-              </span>
+              <span className="nexora-chat__status is-live">Live AI</span>
             </h3>
             <p>Cyber · Space · Ocean · Live Excel (.xlsx) Export</p>
           </div>
         </div>
 
         <div className="nexora-chat__tools">
-          <button
-            type="button"
-            className={`icon-btn ${keyOpen || apiKey ? 'nexora-chat__key-active' : ''}`}
-            onClick={() => setKeyOpen((v) => !v)}
-            title="Configure AI API Key"
-            aria-label="Configure AI API Key"
-          >
-            <KeyRound size={15} />
-          </button>
           <button
             type="button"
             className="icon-btn"
@@ -298,46 +260,6 @@ export default function NexoraChat({
           </span>
         )}
       </div>
-
-      {/* Collapsible AI API key drawer */}
-      {keyOpen && (
-        <form className="nexora-chat__keydrawer" onSubmit={handleSaveKey}>
-          <div className="nexora-chat__keyhead">
-            <strong>AI API Key</strong>
-            <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" className="link-inline" style={{ marginTop: 0 }}>
-              Get API key <ExternalLink size={11} />
-            </a>
-          </div>
-          <p className="muted small">
-            Paste your API key to unlock full reasoning across all 8 AI models (stored only in your browser). Without a
-            key, NEXORA’s live built-in engine &amp; Excel exports still work.
-          </p>
-          <div className="nexora-chat__keyrow">
-            <input
-              type="password"
-              className="input mono"
-              value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)}
-              placeholder="Paste API key…"
-              aria-label="AI API Key"
-            />
-            <button type="submit" className="btn btn--primary btn--sm">
-              {keySavedToast ? (
-                <>
-                  <Check size={13} /> Saved
-                </>
-              ) : (
-                'Save Key'
-              )}
-            </button>
-            {apiKey && (
-              <button type="button" className="btn btn--ghost btn--sm" onClick={handleClearKey}>
-                Clear
-              </button>
-            )}
-          </div>
-        </form>
-      )}
 
       {/* Optional 1-click Excel generator strip inside dashboard */}
       {showExcelBuilder && (

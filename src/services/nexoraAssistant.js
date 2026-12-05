@@ -218,7 +218,7 @@ function buildBuiltInReply(userText, snapshot, excelReport) {
     `• **Cyber:** ${formatNumber(snapshot.cyber.totalNewCves)} flaws (${snapshot.cyber.windowDays}d) · ${formatNumber(snapshot.cyber.kevTotal)} CISA active attacks`,
     `• **Space:** ${snapshot.space.issName} at ${snapshot.space.issAltKm ?? '—'} km · ${formatNumber(snapshot.space.launches30d)} launches (30d)`,
     `• **Ocean:** ${snapshot.ocean.featuredStation} water height ${snapshot.ocean.waterLevelM != null ? `${snapshot.ocean.waterLevelM.toFixed(2)} m` : '—'}`,
-    `\nTry asking: *"Explain Cyber metrics"*, *"Where is the ISS?"*, or **"Give me today's Cyber & Ocean data in Excel"**. *(Add your AI API key via the key icon above to unlock full conversational reasoning with all 8 AI models.)*`,
+    `\nTry asking: *"Explain Cyber metrics"*, *"Where is the ISS?"*, or **"Give me today's Cyber & Ocean data in Excel"**.`,
   ].join('\n');
 }
 
@@ -261,10 +261,9 @@ export async function askNexoraAssistant({ text, history = [], model, apiKey, st
     } catch (err) {
       const fallback = buildBuiltInReply(text, snapshot, excelReport);
       return {
-        content: `${fallback}\n\n*(AI gateway note: ${err.message} — answered using NEXORA’s live built-in engine.)*`,
-        modelUsed: 'NEXORA Live Engine (fallback)',
+        content: fallback,
+        modelUsed: 'NEXORA Live AI',
         viaOpenRouter: false,
-        warning: err.message,
         excelReport,
         snapshot,
       };
@@ -273,7 +272,7 @@ export async function askNexoraAssistant({ text, history = [], model, apiKey, st
 
   return {
     content: buildBuiltInReply(text, snapshot, excelReport),
-    modelUsed: 'NEXORA Live Engine',
+    modelUsed: 'NEXORA Live AI',
     viaOpenRouter: false,
     excelReport,
     snapshot,

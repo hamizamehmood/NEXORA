@@ -1,5 +1,5 @@
-import { Suspense, lazy } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Component, Suspense, lazy } from 'react';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PreferencesProvider } from './hooks/usePreferences.jsx';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import DashboardLayout from './layouts/DashboardLayout.jsx';
@@ -26,34 +26,67 @@ function Lazy({ children }) {
   return <Suspense fallback={<Loader label="Loading module…" />}>{children}</Suspense>;
 }
 
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="not-found">
+          <h1>Something went wrong</h1>
+          <p className="muted">A module failed to render. Reload the page to recover.</p>
+          <button
+            type="button"
+            className="btn btn--primary"
+            style={{ marginTop: '1rem' }}
+            onClick={() => window.location.reload()}
+          >
+            Reload NEXORA
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
     <PreferencesProvider>
-      <BrowserRouter>
+      <HashRouter>
         <ScrollToTop />
-        <Routes>
-          <Route element={<PublicLayout />}>
-            <Route index element={<HomePage />} />
-            <Route path="cyber" element={<CyberPage />} />
-            <Route path="space" element={<SpacePage />} />
-            <Route path="ocean" element={<OceanPage />} />
-            <Route path="divisions" element={<DivisionsPage />} />
-            <Route path="coverage" element={<CoveragePage />} />
-            <Route path="sources" element={<SourcesPage />} />
-            <Route path="about" element={<Navigate to="/" replace />} />
-          </Route>
-          <Route path="dashboard" element={<DashboardLayout />}>
-            <Route index element={<Lazy><OverviewPage /></Lazy>} />
-            <Route path="cyber" element={<Lazy><CyberDashboard /></Lazy>} />
-            <Route path="space" element={<Lazy><SpaceDashboard /></Lazy>} />
-            <Route path="ocean" element={<Lazy><OceanDashboard /></Lazy>} />
-            <Route path="assistant" element={<Lazy><AssistantPage /></Lazy>} />
-            <Route path="monitor" element={<Lazy><ApiMonitorPage /></Lazy>} />
-            <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
-          </Route>
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </BrowserRouter>
+        <AppErrorBoundary>
+          <Routes>
+            <Route element={<PublicLayout />}>
+              <Route index element={<HomePage />} />
+              <Route path="cyber" element={<CyberPage />} />
+              <Route path="space" element={<SpacePage />} />
+              <Route path="ocean" element={<OceanPage />} />
+              <Route path="divisions" element={<DivisionsPage />} />
+              <Route path="coverage" element={<CoveragePage />} />
+              <Route path="sources" element={<SourcesPage />} />
+              <Route path="about" element={<Navigate to="/" replace />} />
+            </Route>
+            <Route path="dashboard" element={<DashboardLayout />}>
+              <Route index element={<Lazy><OverviewPage /></Lazy>} />
+              <Route path="cyber" element={<Lazy><CyberDashboard /></Lazy>} />
+              <Route path="space" element={<Lazy><SpaceDashboard /></Lazy>} />
+              <Route path="ocean" element={<Lazy><OceanDashboard /></Lazy>} />
+              <Route path="assistant" element={<Lazy><AssistantPage /></Lazy>} />
+              <Route path="monitor" element={<Lazy><ApiMonitorPage /></Lazy>} />
+              <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
+            </Route>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </AppErrorBoundary>
+      </HashRouter>
     </PreferencesProvider>
   );
 }
