@@ -68,10 +68,12 @@ export default function OverviewPage() {
     <div className="module module--overview">
       <section className="overview-hero">
         <div>
-          <span className="eyebrow">Live situational picture</span>
-          <h2>Three divisions. Seven live feeds. One command view.</h2>
+          <span className="eyebrow">Dashboard</span>
+          <h2>Compare live cyber, space, and ocean readings in one place.</h2>
           <p className="muted">
-            Last synchronised {formatTime(refresh.lastRefreshAt)} · automatic refresh every {refresh.intervalMinutes} minutes
+            The website explains the feeds. This page is the working view: filter a coast, inspect a vulnerability, or
+            follow a satellite. Last synchronised {formatTime(refresh.lastRefreshAt)}. Refresh every {refresh.intervalMinutes}{' '}
+            minutes. A red dot marks live data. Magnify opens a larger view.
           </p>
         </div>
         <Link to="/dashboard/monitor" className="overview-hero__health">

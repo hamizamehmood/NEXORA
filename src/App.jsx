@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PreferencesProvider } from './hooks/usePreferences.jsx';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import DashboardLayout from './layouts/DashboardLayout.jsx';
@@ -8,7 +8,6 @@ import { Loader } from './components/Feedback.jsx';
 import HomePage from './pages/public/HomePage.jsx';
 import DivisionsPage from './pages/public/DivisionsPage.jsx';
 import SourcesPage from './pages/public/SourcesPage.jsx';
-import AboutPage from './pages/public/AboutPage.jsx';
 import CoveragePage from './pages/public/CoveragePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
@@ -34,7 +33,7 @@ export default function App() {
             <Route path="divisions" element={<DivisionsPage />} />
             <Route path="coverage" element={<CoveragePage />} />
             <Route path="sources" element={<SourcesPage />} />
-            <Route path="about" element={<AboutPage />} />
+            <Route path="about" element={<Navigate to="/" replace />} />
           </Route>
           <Route path="dashboard" element={<DashboardLayout />}>
             <Route index element={<Lazy><OverviewPage /></Lazy>} />

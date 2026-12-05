@@ -1,10 +1,11 @@
-import { Moon, Palette, RefreshCw, RotateCcw, ShieldAlert, Sliders, Sun } from 'lucide-react';
+import { ExternalLink, Moon, Palette, RefreshCw, RotateCcw, Server, ShieldAlert, Sliders, Sun } from 'lucide-react';
 import Panel from '../../components/Panel.jsx';
 import SegmentedControl from '../../components/SegmentedControl.jsx';
 import { usePreferences } from '../../hooks/usePreferences.jsx';
 import { useRefreshState } from '../../hooks/useRefresh.js';
 import { REFRESH_INTERVAL_OPTIONS, refreshManager } from '../../services/refreshManager.js';
 import { SATELLITE_GROUPS } from '../../services/api/celestrak.js';
+import { DIVISIONS, SOURCE_LIST } from '../../services/api/sources.js';
 import { formatDateTime } from '../../utils/format.js';
 
 function Toggle({ checked, onChange, label, description }) {
@@ -25,6 +26,63 @@ export default function SettingsPage() {
 
   return (
     <div className="module module--settings">
+      <Panel
+        title="Purpose of this dashboard"
+        icon={Server}
+        live={false}
+        explain="The public website introduces the three areas and shows a few live readings. This dashboard is where you filter, compare, and open the full detail."
+      >
+        <p>
+          NEXORA watches three kinds of public information: software vulnerabilities, satellites, and US coastal water.
+          Nothing here is typed in by hand. Every number is requested from the provider in the table below, directly from
+          your browser, and refreshed every {refresh.intervalMinutes} minutes.
+        </p>
+        <p className="muted">
+          A red dot means that box is live. The magnify icon opens the same box larger and repeats what the number means.
+        </p>
+      </Panel>
+
+      <Panel title="APIs in use" icon={Server} live={false} explain="Each feed is public, needs no key, and is called from the browser. No data is stored on a NEXORA server.">
+        <div className="api-catalog">
+          {SOURCE_LIST.map((source) => (
+            <article key={source.id} className="api-catalog__item">
+              <header>
+                <span className={`tag tag--${source.division}`}>{DIVISIONS[source.division].short}</span>
+                <h4>{source.name}</h4>
+              </header>
+              <p>{source.tellsYou}</p>
+              <dl>
+                <div>
+                  <dt>Where it appears</dt>
+                  <dd>{source.usedIn}</dd>
+                </div>
+                <div>
+                  <dt>Provider</dt>
+                  <dd>{source.provider}</dd>
+                </div>
+                <div>
+                  <dt>Address</dt>
+                  <dd className="mono small break">{source.baseUrl}</dd>
+                </div>
+                <div>
+                  <dt>Refresh rule</dt>
+                  <dd>
+                    {source.minIntervalMs
+                      ? `Downloaded at most once every ${source.minIntervalMs / 3600000} hours, because the provider updates on that schedule. Positions still move between downloads.`
+                      : source.minGapMs
+                        ? `Calls are spaced ${source.minGapMs / 1000} seconds apart to respect the provider limit.`
+                        : `Requested again on every refresh cycle.`}
+                  </dd>
+                </div>
+              </dl>
+              <a href={source.docs} target="_blank" rel="noreferrer" className="link-inline">
+                Official documentation <ExternalLink size={12} />
+              </a>
+            </article>
+          ))}
+        </div>
+      </Panel>
+
       <div className="panel-grid panel-grid--2">
         <Panel title="Appearance" icon={Palette}>
           <div className="setting">

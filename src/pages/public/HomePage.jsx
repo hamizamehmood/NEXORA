@@ -25,6 +25,7 @@ import { LineChart } from '../../charts/charts.jsx';
 import { PALETTE } from '../../charts/chartTheme.js';
 import { useNow } from '../../hooks/useNow.js';
 import { countByCoast } from '../../utils/geo.js';
+import LiveFrame from '../../components/LiveFrame.jsx';
 import { propagate } from '../../utils/orbit.js';
 import { formatDate, formatNumber } from '../../utils/format.js';
 
@@ -88,8 +89,8 @@ export default function HomePage() {
               <span className="grad-ocean">ocean</span>.
             </h1>
             <p className="lead">
-              NEXORA fuses vulnerability intelligence, satellite tracking and coastal ocean observations into a single
-              real-time command dashboard, powered entirely by open, authoritative public data.
+              The website shows what NEXORA watches and what each reading means. The dashboard is where you filter a
+              coast, inspect one vulnerability, or follow a satellite. Every figure comes from a public API.
             </p>
             <div className="hero__ctas">
               <Link to="/dashboard" className="btn btn--primary btn--lg">
@@ -101,25 +102,30 @@ export default function HomePage() {
             </div>
           </div>
           <div className="hero__visual">
-            <img src="/images/orbit-grid.svg" alt="" className="hero__orbit" />
+            <img src="/images/earth-orbit.jpg" alt="Earth photographed from orbit" className="hero__photo" />
+            <LiveFrame
+              title="Live readings on this page"
+              explain="These four numbers are requested when the page opens. New vulnerability records come from NIST. Known exploited flaws come from CISA. The station position comes from CelesTrak. The water level comes from the NOAA gauge at San Francisco."
+            >
             <div className="hero__live">
-              <LiveStat tone="cyber" icon={ShieldAlert} label={`CVEs published in ${cves.data?.days ?? 7} days`} value={formatNumber(cves.data?.total)} loading={cves.loading} />
-              <LiveStat tone="amber" icon={Flame} label="Known exploited vulnerabilities" value={formatNumber(k?.total)} loading={kev.loading} />
+              <LiveStat tone="cyber" icon={ShieldAlert} label={`New vulnerability records, last ${cves.data?.days ?? 7} days`} value={formatNumber(cves.data?.total)} loading={cves.loading} />
+              <LiveStat tone="amber" icon={Flame} label="Flaws attackers are already using" value={formatNumber(k?.total)} loading={kev.loading} />
               <LiveStat
                 tone="space"
                 icon={Satellite}
-                label="ISS position (lat, lon)"
+                label="Space station position (latitude, longitude)"
                 value={issPos ? `${issPos.lat.toFixed(2)}°, ${issPos.lon.toFixed(2)}°` : '—'}
                 loading={stations.loading}
               />
               <LiveStat
                 tone="ocean"
                 icon={Waves}
-                label="San Francisco water level"
-                value={conditions.data?.waterLevel ? `${formatNumber(conditions.data.waterLevel.v, 2)} m MLLW` : '—'}
+                label="San Francisco water level above low tide"
+                value={conditions.data?.waterLevel ? `${formatNumber(conditions.data.waterLevel.v, 2)} m` : '—'}
                 loading={conditions.loading || stationList.loading}
               />
             </div>
+            </LiveFrame>
           </div>
         </div>
       </section>
@@ -128,44 +134,47 @@ export default function HomePage() {
         <div className="container">
           <div className="section__head">
             <span className="eyebrow">Three intelligence divisions</span>
-            <h2>One platform, three operational domains</h2>
-            <p className="muted">Each division is a dedicated module with its own feeds, analytics and visualisations.</p>
+            <h2>Three questions, three feeds</h2>
+            <p className="muted">Each card is one question. The dashboard answers it with the live source named on the card.</p>
           </div>
           <div className="card-grid card-grid--3">
             <article className="feature-card feature-card--cyber">
+              <img src="/images/cyber-ops.jpg" alt="Operations room with security monitors" />
               <ShieldAlert size={28} />
-              <h3>Cyber Intelligence</h3>
-              <p>Track newly published CVEs, confirmed in-the-wild exploitation and the probability of future attacks.</p>
+              <h3>Cyber: what is being attacked</h3>
+              <p>New flaw records, which of them attackers are already using, and the chance a flaw gets used in the next 30 days.</p>
               <ul>
-                <li>NVD CVE feed with CVSS severity analytics</li>
-                <li>CISA KEV catalogue and ransomware linkage</li>
-                <li>FIRST EPSS exploit prediction & trends</li>
+                <li>NIST publishes the new records and a severity score</li>
+                <li>CISA lists the ones confirmed in real attacks</li>
+                <li>FIRST estimates the chance of exploitation</li>
               </ul>
               <Link to="/dashboard/cyber" className="link-inline">
                 Open Cyber module <ArrowRight size={14} />
               </Link>
             </article>
             <article className="feature-card feature-card--space">
+              <img src="/images/satellite.jpg" alt="Communications satellite above Earth" />
               <Satellite size={28} />
-              <h3>Space Intelligence</h3>
-              <p>Analyse orbital catalogues and follow satellites and space stations live as they circle the planet.</p>
+              <h3>Space: where objects are</h3>
+              <p>Pick a catalogue, see each object on a map, and read who owns it. The position is calculated in your browser from the latest orbit file.</p>
               <ul>
-                <li>CelesTrak GP element sets for 13 groups</li>
-                <li>Live sub-satellite map and ground tracks</li>
-                <li>Orbit regime, altitude and launch analytics</li>
+                <li>CelesTrak supplies the orbit file and the owner country</li>
+                <li>The map shows the current point under each object</li>
+                <li>Low, medium, and geosynchronous orbits are labeled</li>
               </ul>
               <Link to="/dashboard/space" className="link-inline">
                 Open Space module <ArrowRight size={14} />
               </Link>
             </article>
             <article className="feature-card feature-card--ocean">
+              <img src="/images/ocean-coast.jpg" alt="Coastline with waves and a small pier" />
               <Waves size={28} />
-              <h3>Ocean Intelligence</h3>
-              <p>Monitor coastal water levels, tide predictions, sea temperature, wind and offshore wave conditions.</p>
+              <h3>Ocean: how high the water is</h3>
+              <p>Choose a US coast, then one NOAA gauge. You see the measured water level, the predicted tide, and the waves offshore.</p>
               <ul>
-                <li>300+ NOAA water level stations</li>
-                <li>Observed vs predicted tide and surge residual</li>
-                <li>Open-Meteo wave, swell and SST forecasts</li>
+                <li>NOAA reports the gauge reading, tide, wind, and temperature</li>
+                <li>The same directory groups gauges by coast</li>
+                <li>Open-Meteo adds wave height and sea temperature</li>
               </ul>
               <Link to="/dashboard/ocean" className="link-inline">
                 Open Ocean module <ArrowRight size={14} />
@@ -262,6 +271,10 @@ export default function HomePage() {
               </ul>
             )}
           </div>
+          <LiveFrame
+            title="Newly exploited vulnerabilities"
+            explain="Each point is how many vulnerabilities CISA added to the known-exploited catalogue in that month. A rise means more confirmed attacks entered the public list, not more attacks measured by NEXORA."
+          >
           <div className="snapshot__chart panel">
             {trend ? (
               <LineChart labels={trend.labels} datasets={trend.datasets} height={280} label="KEV additions per month" />
@@ -269,6 +282,7 @@ export default function HomePage() {
               <div className="loader">{kev.error ? kev.error.message : 'Loading CISA KEV…'}</div>
             )}
           </div>
+          </LiveFrame>
         </div>
       </section>
 

@@ -528,3 +528,47 @@
 .settings-note {
   margin-top: 1.25rem;
 }
+
+.api-catalog {
+  display: grid;
+  gap: 1rem;
+
+  @include up($bp-md) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  &__item {
+    padding: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-soft);
+
+    h4 {
+      margin: 0.45rem 0 0.35rem;
+      font-size: 1rem;
+    }
+
+    p {
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    dl {
+      display: grid;
+      gap: 0.55rem;
+      margin: 0.75rem 0;
+    }
+
+    dt {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    dd {
+      margin: 0.1rem 0 0;
+    }
+  }
+}
